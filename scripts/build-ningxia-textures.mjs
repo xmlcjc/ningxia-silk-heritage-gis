@@ -1,6 +1,6 @@
 /**
  * 宁夏 3D 大屏贴图构建
- * - 卫星底图：高德卫星瓦片（GCJ-02，与 DataV 边界一致）
+ * - 卫星底图：EOX Sentinel-2 cloudless 2016（WGS84 / EPSG:3857，z=9，CC BY 4.0，需署名）
  * - 真实高程：AWS Terrarium 瓦片（RGB 编码海拔）→ 置换图
  * - 法线图：高程经平滑后 Sobel 推导（向量空间重采样 + 归一化）
  * - 行政区遮罩：轮廓外像素透明
@@ -9,7 +9,7 @@
  * 规则网格**（行=纬度、列=经度），与 Screen.vue 的 UV / DEM 采样一致；
  * 四张纹理共用同一目标网格，并输出 build-manifest.json（含 SHA256）。
  */
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
@@ -136,36 +136,107 @@ const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
 
 const CITIES = [
-  { name: '银川市', adcode: 640100 },
-  { name: '石嘴山市', adcode: 640200 },
-  { name: '吴忠市', adcode: 640300 },
-  { name: '固原市', adcode: 640400 },
-  { name: '中卫市', adcode: 640500 }
+  { name: '银川市', adcode: 640100, relationId: 3307138, center: [106.278179, 38.46637] },
+  { name: '石嘴山市', adcode: 640200, relationId: 3307098, center: [106.376173, 39.01333] },
+  { name: '吴忠市', adcode: 640300, relationId: 3307137, center: [106.199409, 37.986165] },
+  { name: '固原市', adcode: 640400, relationId: 2793583, center: [106.285241, 36.004561] },
+  { name: '中卫市', adcode: 640500, relationId: 2793622, center: [105.189568, 37.514951] }
+]
+
+const NEIGHBORS = [
+  { name: '内蒙古自治区', short: '内蒙古', adcode: 150000, relationId: 161349 },
+  { name: '陕西省', short: '陕西', adcode: 610000, relationId: 913100 },
+  { name: '甘肃省', short: '甘肃', adcode: 620000, relationId: 153314 }
 ]
 
 async function buildCities() {
+  const rawPath = join(ROOT, 'src', 'data', 'osm-boundaries.raw.json')
+  if (!existsSync(rawPath)) {
+    throw new Error('缺少 src/data/osm-boundaries.raw.json，请先运行 node scripts/fetch-osm-boundaries.mjs')
+  }
+  const raw = JSON.parse(readFileSync(rawPath, 'utf8'))
+  const byId = new Map(raw.relations.map(relation => [relation.id, relation]))
   const out = []
+  const features = []
   for (const c of CITIES) {
-    const res = await fetch(
-      `https://geo.datav.aliyun.com/areas_v3/bound/${c.adcode}.json`,
-      { headers: { 'User-Agent': UA } }
-    )
-    if (!res.ok) throw new Error(`${c.name} HTTP ${res.status}`)
-    const gj = JSON.parse(await res.text())
-    const f = gj.features[0]
+    const relation = byId.get(c.relationId)
+    if (!relation || relation.adminLevel !== 5 || relation.name !== c.name) {
+      throw new Error(`OSM relation ${c.relationId} 与 ${c.name} 不匹配`)
+    }
     out.push({
       name: c.name,
       adcode: c.adcode,
-      center: f.properties.center,
-      geometry: f.geometry
+      center: c.center,
+      geometry: relation.geometry
     })
-    console.log(`  ${c.name}: ${f.geometry.type}`)
+    features.push({
+      type: 'Feature',
+      properties: {
+        adcode: c.adcode,
+        name: c.name,
+        center: c.center,
+        level: 'city',
+        parent: { adcode: 640000 },
+        source: relation.relationUrl
+      },
+      geometry: relation.geometry
+    })
+    console.log(`  ${c.name}: ${relation.geometry.type}（relation ${c.relationId}）`)
   }
   writeFileSync(
     join(CITIES_OUT, 'ningxia-cities.json'),
     JSON.stringify({ cities: out })
   )
+  const geoOut = OUT_ISOLATED ? OUT_DIR : join(ROOT, 'src', 'data')
+  writeFileSync(
+    join(geoOut, 'ningxia-cities.geo.json'),
+    JSON.stringify({ type: 'FeatureCollection', features })
+  )
   console.log(`输出 ${join(CITIES_OUT, 'ningxia-cities.json')}（${CITIES.length} 市）`)
+  console.log(`输出 ${join(geoOut, 'ningxia-cities.geo.json')}（${CITIES.length} 市）`)
+
+  const province = byId.get(913101)
+  if (!province || province.adminLevel !== 4 || province.name !== '宁夏回族自治区') {
+    throw new Error('OSM relation 913101 与宁夏回族自治区不匹配')
+  }
+  const outlineOut = OUT_ISOLATED ? OUT_DIR : ASSET_DIR
+  writeFileSync(
+    join(outlineOut, 'ningxia-outline.json'),
+    JSON.stringify({
+      type: 'FeatureCollection',
+      features: [{
+        type: 'Feature',
+        properties: {
+          adcode: 640000,
+          name: '宁夏回族自治区',
+          center: [106.278179, 38.46637],
+          level: 'province',
+          source: province.relationUrl
+        },
+        geometry: province.geometry
+      }]
+    })
+  )
+  console.log(`输出 ${join(outlineOut, 'ningxia-outline.json')}（relation ${province.id}）`)
+
+  const neighborOut = OUT_ISOLATED ? OUT_DIR : join(ROOT, 'src', 'data')
+  const neighbors = NEIGHBORS.map(neighbor => {
+    const relation = byId.get(neighbor.relationId)
+    if (!relation || relation.adminLevel !== 4 || relation.name !== neighbor.name || relation.adcode !== neighbor.adcode) {
+      throw new Error(`OSM relation ${neighbor.relationId} 与邻省 ${neighbor.name} 不匹配`)
+    }
+    return {
+      adcode: neighbor.adcode,
+      name: neighbor.name,
+      short: neighbor.short,
+      coordinates: relation.geometry.coordinates
+    }
+  })
+  writeFileSync(
+    join(neighborOut, 'ningxia-neighbors.geo.json'),
+    JSON.stringify(neighbors)
+  )
+  console.log(`输出 ${join(neighborOut, 'ningxia-neighbors.geo.json')}（${neighbors.length} 省）`)
 }
 
 if (process.argv.includes('--cities-only')) {
@@ -327,8 +398,8 @@ async function verifyCropApplied(mosaicBuf, outBuf, label) {
 
 console.log('下载卫星瓦片…')
 const satBuf = await buildLayer(
-  (x, y) => `https://webst01.is.autonavi.com/appmaptile?style=6&x=${x}&y=${y}&z=${Z}`,
-  { 'User-Agent': UA, Referer: 'https://www.amap.com/' },
+  (x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/${Z}/${y}/${x}.jpg`,
+  { 'User-Agent': UA },
   'sat'
 )
 
@@ -575,7 +646,8 @@ const sha256 = (buf) => createHash('sha256').update(buf).digest('hex')
 const manifest = {
   generatedAt: new Date().toISOString(),
   source: {
-    satellite: '高德 XYZ 卫星瓦片（Web Mercator / EPSG:3857），z=9',
+    satellite: 'EOX Sentinel-2 cloudless 2016（EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH，Contains modified Copernicus Sentinel data 2016），Web Mercator / EPSG:3857，z=9，CC BY 4.0',
+    attribution: 'EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0',
     dem: 'AWS elevation-tiles-prod terrarium（Web Mercator），z=9',
     outline: 'src/assets/ningxia-outline.json',
     bbox: { minLng, minLat, maxLng, maxLat },

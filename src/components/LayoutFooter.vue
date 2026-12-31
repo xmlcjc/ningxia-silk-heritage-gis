@@ -87,7 +87,7 @@
           <p class="source">
             <span>数据来源：宁夏丝路非遗地理志项目档案</span>
             <span class="source-divider" aria-hidden="true">·</span>
-            <span>底图：天地图 / 高德地图</span>
+            <span>底图：天地图 / 高德地图 · 影像 EOX Sentinel-2 cloudless（CC BY 4.0）· 地形 Mapzen Terrain Tiles / USGS</span>
           </p>
           <p class="credit">
             地图图标

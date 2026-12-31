@@ -65,7 +65,7 @@ ningxia-silk-heritage-gis/
 │   │   ├── heritageData.js            # 非遗图文数据、古道、三维模型索引
 │   │   ├── yellow-river.geo.json      # 黄河宁夏段干流中心线
 │   │   ├── artifactModels.js          # 器物模型映射（按类别配 Poly Haven CC0 模型）
-│   │   ├── ningxia-neighbors.geo.json # 邻省（甘肃/内蒙古/陕西）行政边界
+│   │   ├── ningxia-neighbors.geo.json # 邻省（甘肃/内蒙古/陕西）行政边界（OpenStreetMap）
 │   │   └── project/                   # 项目概况单一数据层
 │   │       ├── projectMeta.js         # 项目名称、定位、联系方式
 │   │       ├── dataSources.js         # 官方统计数字与来源链接
@@ -73,8 +73,8 @@ ningxia-silk-heritage-gis/
 │   ├── composables/
 │   │   └── useGlobalSelection.js      # 地图 / 大屏 / 档案列表跨页选中态联动
 │   ├── assets/
-│   │   ├── ningxia-cities.json  # 五地市行政边界 GeoJSON
-│   │   ├── ningxia-outline.json # 自治区轮廓 GeoJSON
+│   │   ├── ningxia-cities.json  # 五地市行政边界 GeoJSON（OpenStreetMap）
+│   │   ├── ningxia-outline.json # 自治区轮廓 GeoJSON（OpenStreetMap）
 │   │   └── textures/          # 卫星影像 / 高程 / 法线地形纹理
 │   ├── styles/
 │   │   └── main.scss          # 全局样式与主题变量
@@ -83,6 +83,7 @@ ningxia-silk-heritage-gis/
 │   ├── App.vue
 │   └── main.js
 ├── scripts/
+│   ├── fetch-osm-boundaries.mjs  # OpenStreetMap 行政区 relation 抓取与拼接
 │   ├── build-ningxia-textures.mjs # 地形纹理与市域边界数据生成脚本
 │   └── sync-viewer.mjs            # 三维查看器静态资源同步（predev/prebuild 自动执行）
 ├── public/
@@ -201,7 +202,11 @@ npm run preview
 - 3 件实景三维场景索引（详见下方「三维场景模型」）
 - 器物三维预览模型映射（`src/data/artifactModels.js`，按非遗类别关联 `public/models/polyhaven/` 下的 Poly Haven CC0 模型）
 
-三维大屏所用的五地市行政边界（`src/assets/ningxia-cities.json`，取自阿里云 DataV）、邻省行政边界（`src/data/ningxia-neighbors.geo.json`）、自治区轮廓与地形纹理（卫星影像 / SRTM 高程 / 法线，位于 `src/assets/textures/`）由 `scripts/build-ningxia-textures.mjs` 抓取生成，地形管线按行政区轮廓做了透明遮罩裁剪。
+三维大屏、首页与 GIS 地图所用的五地市行政边界（`src/assets/ningxia-cities.json`、`src/data/ningxia-cities.geo.json`）、自治区轮廓（`src/assets/ningxia-outline.json`）及邻省参照层（`src/data/ningxia-neighbors.geo.json`）均取自 OpenStreetMap 行政区 relation，由 `scripts/fetch-osm-boundaries.mjs` 抓取、拼接并在生成阶段将邻省几何裁剪到宁夏周边后输出，`scripts/build-ningxia-textures.mjs` 负责生成上述四个文件。地形纹理（卫星影像 / SRTM 高程 / 法线，位于 `src/assets/textures/`）按自治区轮廓做了透明遮罩裁剪。
+
+其中三维地形卫星纹理 `src/assets/textures/nx_sat.webp` 取自 EOX Sentinel-2 cloudless 2016（`s2cloudless_3857` 图层，Web Mercator / EPSG:3857，z=9），[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，署名：EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0。本站已裁切、重采样并按轮廓遮罩，三维大屏与首页示意图内均展示上述署名。
+
+行政边界与区县点位比对底稿采用 OpenStreetMap 数据，许可为 [ODbL 1.0](https://www.openstreetmap.org/copyright)，须署名 “© OpenStreetMap contributors”。数据层 `src/data/geographicEvidence.js` 中该来源标记为 `reuse: 'odbl-1.0'`。
 
 ### 三维场景模型
 
@@ -275,3 +280,12 @@ Chrome / Edge（推荐）、Firefox、Safari。页面适配桌面与移动端，
 - 器物三维预览模型 [Poly Haven](https://polyhaven.com/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)（公共领域）
 - 三维实景场景由作者本人采集，可公开发布
 - 非遗工艺示意图（详情页「技艺特色」区块的等距插图）使用 [anatomy](https://github.com/wheresryan22/anatomy) © Ryan · [MIT](https://opensource.org/licenses/MIT)，仅取用其等距绘图 kit（`kit/iso-kit.mjs`、`kit/lathe.mjs`、`kit/iso.css`）离线生成；示意图中的结构与数量依据公开报道，由本项目自行绘制
+
+### 底图与数据许可
+
+- 影像底图 [EOX Sentinel-2 cloudless](https://cloudless.eox.at/) by EOX IT Services GmbH：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，本站已裁切分图并作本地修改，地图内标注 “Contains modified Copernicus Sentinel data 2016”
+- 三维地形卫星纹理 [EOX Sentinel-2 cloudless 2016](https://cloudless.eox.at/) by EOX IT Services GmbH：[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，署名 “EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0”，本站已裁切、重采样并按轮廓遮罩，大屏与首页示意图内展示署名
+- 地形底图 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)，SRTM 高程数据 courtesy of the [U.S. Geological Survey](https://www.usgs.gov/)
+- 街道底图 [天地图](https://www.tianditu.gov.cn/)：按其服务条款使用并保留“天地图”署名；降级备用 [高德地图](https://www.amap.com/) 按其服务条款使用
+- 行政边界 [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors：[ODbL 1.0](https://www.openstreetmap.org/copyright)，含自治区轮廓、五地市与邻省参照层行政边界及区县点位比对底稿
+- 黄河水系 [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors：[ODbL 1.0](https://www.openstreetmap.org/copyright)

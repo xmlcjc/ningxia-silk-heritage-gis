@@ -11,6 +11,9 @@ dist-ssr/
 public/viewer/
 # 各模型初始视角 settings（同为 sync-viewer.mjs 生成，相机配置单一来源在该脚本）
 public/models/*.settings.json
+# OSM 原始边界快照与纹理构建清单（分别由 fetch/build 脚本生成，可从公开来源重建）
+src/data/osm-boundaries.raw.json
+src/assets/textures/build-manifest.json
 
 # 内部实施计划/记录文档（仅本地维护，不纳入公开仓库）
 文物3D展示实施计划.md

@@ -120,8 +120,7 @@
         </div>
 
         <p class="source-note" data-reveal>
-          平台同时使用两类信息：区域官方统计数据，以及平台逐条整理的非遗项目记录。
-          下列来源用于说明官方统计数字，并不构成平台收录记录的逐项出处。
+          区域统计取自本页列示的政府文件。各条选录资料另在数字档案中列出“档案依据”，区分正式名录、地方文化资料与待核实线索。
         </p>
 
         <div class="stat-block" data-reveal>
@@ -143,6 +142,7 @@
                     <span class="meta-sep">·</span>
                     <template v-for="(source, index) in item.sources" :key="source.id">
                       <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+                      <span v-if="source.reuse === 'official-citable'" class="src-badge">官方文件可引用</span>
                       <span v-if="index < item.sources.length - 1">、</span>
                     </template>
                   </span>
@@ -159,18 +159,37 @@
             <li v-for="(source, index) in uniqueStatSources" :key="'src-' + source.id">
               <span class="src-no">[{{ index + 1 }}]</span>
               <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+              <span v-if="source.reuse === 'official-citable'" class="src-badge">官方文件可引用</span>
             </li>
           </ul>
 
           <p class="stat-footnote" data-reveal>
-            以上为区域官方统计口径，不是本平台收录量；平台收录记录以数字档案与项目成果页为准。
+            以上数字采用区域官方统计口径。本站选录数量以数字档案与项目成果页为准。
+          </p>
+        </div>
+
+        <div class="stat-block" data-reveal>
+          <h3 class="block-title"><span class="block-no">B</span>档案核对与署名</h3>
+          <p class="source-note">
+            <router-link to="/archive">数字档案</router-link>保留便于检索的常用名，另列正式项目名称、申报地区、批次、编号与核对日期。
+            查核时先比对名录，再核对传承人和地域范围。名录只覆盖部分内容的条目会标明边界。地图点位为展示示意，古道标签用于主题浏览。
+          </p>
+          <p class="source-note">
+            图片和模型分别核对作者、原始出处与许可范围。尚无原始凭据的资料保留“待核实”标记，站内展示不代表获得转载授权。
+            更新署名时应同时补录原件或原始链接、授权范围与核对日期。可参阅
+            <router-link to="/archive/1">贺兰砚制作技艺</router-link>的名录资料及
+            <router-link to="/archive/20">青铜峡黄河祭祀</router-link>的模型关联说明。
+          </p>
+          <p class="source-note">
+            来源标注区分“官方文件可引用”与“引用来源”两类：只有政府正式发布的文件、公告或公示才标为“官方文件可引用”，可直接作为引用依据；条目页、媒体报道与转载内容只作为引用来源，不等同于官方认定。
+            公开可访问不等于不受著作权保护，也不等于可以自由再利用；转载、改编或再发布前仍需自行确认权利与授权范围。
           </p>
         </div>
 
         <div class="credit-block" data-reveal>
-          <h3 class="block-title"><span class="block-no">B</span>开源资源与版权致谢</h3>
+          <h3 class="block-title"><span class="block-no">C</span>第三方资源与版权致谢</h3>
           <details class="credit-details">
-            <summary class="credit-summary">展开 {{ credits.length }} 项开源资源与许可</summary>
+            <summary class="credit-summary">展开 {{ credits.length }} 项资源与许可说明</summary>
             <ol class="credit-list" data-reveal-stagger>
               <li v-for="(credit, index) in credits" :key="credit.name" class="credit-row">
                 <span class="credit-no">{{ String(index + 1).padStart(2, '0') }}</span>
@@ -310,8 +329,12 @@ const roles = [
 const credits = [
   { name: 'Font-GIS', use: '地图与界面图标', license: 'CC BY 4.0', url: 'https://github.com/viglino/font-gis' },
   { name: 'SuperSplat Viewer / splat-transform', use: '三维场景查看与格式转换', license: 'MIT', url: 'https://github.com/playcanvas/supersplat-viewer' },
-  { name: 'Poly Haven', use: '器物三维预览模型（第三方素材，非本项目原创成果）', license: 'CC0 1.0', url: 'https://polyhaven.com/' },
-  { name: '天地图 / 高德地图', use: '地图底图服务', license: '服务条款', url: 'https://www.tianditu.gov.cn/' },
+  { name: 'Poly Haven', use: '通用器物模型素材，未用于档案展示', license: 'CC0 1.0', url: 'https://polyhaven.com/' },
+  { name: 'EOX IT Services GmbH', use: '二维影像底图与三维地形卫星纹理，基于 Sentinel-2 cloudless 2016 裁切分图', license: 'CC BY 4.0（本站已裁切分图）', url: 'https://cloudless.eox.at/' },
+  { name: 'Mapzen Terrain Tiles / USGS', use: '本地晕渲底图与高程纹理', license: '原始数据许可分项核对', url: 'https://registry.opendata.aws/terrain-tiles/' },
+  { name: 'OpenStreetMap', use: '黄河宁夏段干流中心线、自治区与五地市行政边界、邻省参照层、区县点位比对', license: 'ODbL 1.0', url: 'https://www.openstreetmap.org/copyright' },
+  { name: '天地图', use: '街道矢量底图（默认底图）', license: '服务条款 · 需保留天地图署名', url: 'https://www.tianditu.gov.cn/' },
+  { name: '高德地图', use: '街道底图降级备用', license: '服务条款', url: 'https://www.amap.com/' },
   { name: 'dengcao/free-fonts', use: '自托管中文字体来源', license: '商用部署前需自行核查授权', url: 'https://github.com/dengcao/free-fonts' }
 ]
 </script>
@@ -812,6 +835,12 @@ const credits = [
 }
 
 .source-note {
+  a {
+    color: var(--color-primary-dark);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
   max-width: 760px;
   margin-bottom: var(--space-8);
   color: var(--color-text-light);
@@ -943,6 +972,21 @@ const credits = [
     letter-spacing: var(--tracking-wide);
     color: var(--color-primary);
   }
+}
+
+.src-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--color-gold-refined-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-secondary-dark);
+  font-size: 0.68rem;
+  line-height: 1.6;
+  white-space: nowrap;
 }
 
 .stat-footnote {
@@ -1196,6 +1240,7 @@ const credits = [
 
     li {
       display: flex;
+      flex-wrap: wrap;
       align-items: flex-start;
       gap: var(--space-2);
     }
@@ -1208,9 +1253,14 @@ const credits = [
       color: var(--color-secondary-dark);
     }
 
+    .src-badge {
+      margin-left: 0;
+    }
+
     a {
       display: inline-flex;
       align-items: center;
+      min-width: 0;
       min-height: 28px;
       color: var(--color-secondary-dark);
       font-size: var(--text-caption);

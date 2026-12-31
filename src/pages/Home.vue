@@ -44,6 +44,8 @@
             <i aria-hidden="true">·</i>
             <router-link to="/screen">三维大屏</router-link>
             <i aria-hidden="true">·</i>
+            <router-link to="/archive/1">三维场景</router-link>
+            <i aria-hidden="true">·</i>
             <router-link to="/protection">保护路径</router-link>
           </p>
         </div>
@@ -63,12 +65,11 @@
           <p class="eyebrow"><span>01</span>平台定位</p>
           <h2>以地理为索引，重述丝路非遗</h2>
           <p class="section-desc">
-            本项目以<span class="em">GIS 技术</span>为核心，系统搜集宁夏境内丝路相关非遗资源，
-            构建非遗地理数据库，通过空间分析与 WebGIS 可视化展示非遗分布格局、传播脉络和历史演变，
-            并探索“非遗保护 + 乡村振兴 + 文旅融合”的协同路径。
+            从<span class="em">GIS 地图</span>上的一个点出发，可查阅当地的技艺、民俗和口述传统，
+            对照黄河与古道的示意走向，了解团队如何整理档案、记录位置与核验资料。
           </p>
           <div class="intro-tags">
-            <span class="tag">GIS 数据库</span>
+            <span class="tag">地理档案</span>
             <span class="tag">时空可视化</span>
             <span class="tag">三维大屏</span>
             <span class="tag">三维场景</span>
@@ -100,10 +101,10 @@
         <div>
           <div class="section-head" data-reveal>
             <p class="eyebrow"><span>02</span>地理分布</p>
-            <h2>沿黄河而生，随丝路而传</h2>
+            <h2>五市之间，非遗分布在哪里</h2>
             <p class="section-desc">
-              {{ stats.total }} 项代表性非遗分布于宁夏 {{ stats.cities }} 个地市。银川、吴忠、固原三地分布最为集中，
-              中卫、石嘴山亦有代表性项目；项目沿黄河两岸与古道节点展开，构成一条可阅读的文化地理线索。
+              本站 {{ stats.total }} 条选录样本覆盖宁夏 {{ stats.cities }} 个地市。
+              下列数字仅反映本站收录情况。档案中的名录级别、展示点和历史线索可在详情页逐项查看。
             </p>
           </div>
 
@@ -131,7 +132,7 @@
           </div>
 
           <div class="side-block">
-            <h3>保护级别</h3>
+            <h3>名录级别</h3>
             <div v-for="level in levelStats" :key="level.name" class="level-row">
               <span class="level-name">{{ level.name }}</span>
               <span class="level-track">
@@ -155,7 +156,7 @@
             <h2>从一方砚石，到一曲花儿</h2>
           </div>
           <p class="section-desc section-desc--aside">
-            五项代表性项目，覆盖传统技艺、音乐、美术与戏剧，
+            五条精选档案，涵盖传统技艺、音乐、美术与戏剧，
             它们在山河之间生成，也在今天被重新看见。
           </p>
         </div>
@@ -206,15 +207,14 @@
       </div>
     </section>
 
-    <!-- ==================== 丝路古道（真实路线） ==================== -->
+    <!-- ==================== 丝路古道示意 ==================== -->
     <section class="section routes-section">
       <div class="container">
         <div class="section-head" data-reveal>
           <p class="eyebrow"><span>04</span>文化路线</p>
           <h2>{{ stats.routes }} 条古道，穿过宁夏</h2>
           <p class="section-desc">
-            萧关道、环灵道、长安西域道与灵州道，在宁夏境内交会。
-            非遗点位沿这些通道分布，商旅、军旅与僧侣的往来，也把技艺、歌声与信仰留在了沿线。
+            选择一条古道，在地图上比较路线与样本的位置。古道为示意走向，点位相近不能单独证明历史上的技艺传播。
           </p>
         </div>
 
@@ -234,117 +234,14 @@
       </div>
     </section>
 
-    <!-- ==================== 平台功能 ==================== -->
-    <section class="section features-section">
-      <div class="container">
-        <div class="section-head" data-reveal>
-          <p class="eyebrow"><span>05</span>平台功能</p>
-          <h2>{{ features.length }} 个入口，走进非遗现场</h2>
-        </div>
-
-        <div class="feature-grid" data-reveal-stagger>
-          <router-link
-            v-for="(feature, index) in features"
-            :key="feature.title"
-            :to="feature.link"
-            class="feature-row"
-            :title="feature.tip"
-          >
-            <span class="feature-no">{{ pad(index + 1) }}</span>
-            <span class="feature-icon"><Icon :icon="'gis:' + feature.icon" /></span>
-            <span class="feature-body">
-              <strong>{{ feature.title }}</strong>
-              <span>{{ feature.description }}</span>
-            </span>
-            <span class="feature-arrow" aria-hidden="true">→</span>
-          </router-link>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== GIS 地图说明 ==================== -->
-    <section class="section platform-section">
-      <div class="container platform-grid">
-        <div class="section-head section-head--light" data-reveal>
-          <p class="eyebrow"><span>06</span>GIS 地图</p>
-          <h2>以地图为索引的非遗档案</h2>
-          <p class="section-desc">
-            交互式地图汇聚宁夏境内 {{ stats.total }} 项代表性非遗的空间分布与关联信息。
-            平台以地理坐标为索引，将非遗项目与萧关道、环灵道、长安西域道、灵州道四条丝路古道叠合呈现，
-            支持图层切换、分类筛选、时间轴联动与点位详情查看。
-          </p>
-          <div class="platform-actions">
-            <router-link to="/map" class="btn btn-primary">进入地图探索</router-link>
-            <router-link to="/archive" class="btn btn-secondary">浏览数字档案</router-link>
-          </div>
-          <p class="platform-more">
-            <span>更多入口</span>
-            <router-link to="/protection">保护路径</router-link>
-            <i aria-hidden="true">·</i>
-            <router-link to="/screen">三维大屏</router-link>
-            <i aria-hidden="true">·</i>
-            <router-link to="/archive/1">三维场景</router-link>
-          </p>
-        </div>
-
-        <div class="platform-facts" data-reveal-stagger>
-          <div v-for="fact in platformStats" :key="fact.label" class="fact-item">
-            <strong>{{ fact.value }}<em>{{ fact.unit }}</em></strong>
-            <span>{{ fact.label }}</span>
-          </div>
-          <p class="platform-routes">萧关道 · 环灵道 · 长安西域道 · 灵州道</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== 项目成果（统一数据层） ==================== -->
-    <section class="section deliverables-section">
-      <div class="container deliverables-grid">
-        <div>
-          <div class="section-head" data-reveal>
-            <p class="eyebrow"><span>07</span>项目成果</p>
-            <h2>已交付的平台成果</h2>
-            <p class="section-desc">
-              首页仅展示可直接访问的软件平台成果；数据资源、三维场景与核验说明见项目概况页「项目成果」栏目。
-            </p>
-          </div>
-          <router-link to="/project#results" class="text-link" data-reveal>
-            查看全部成果 <span aria-hidden="true">→</span>
-          </router-link>
-        </div>
-
-        <div class="results-block" data-reveal data-reveal-delay="120">
-          <h3 class="results-title">软件平台</h3>
-          <ul>
-            <li v-for="item in homeDeliverables" :key="item.id">
-              <router-link :to="item.route" :title="item.description">
-                <span class="result-type">{{ categoryLabel(item.category) }}</span>
-                <span class="result-name">
-                  {{ item.name }}
-                  <em v-if="item.verificationStatus !== 'VERIFIED'" class="result-status">
-                    {{ statusLabel(item.verificationStatus) }}
-                  </em>
-                </span>
-                <span class="result-arrow" aria-hidden="true">→</span>
-              </router-link>
-            </li>
-          </ul>
-          <p v-for="item in conditionalNotes" :key="item.name" class="results-note">
-            <b>{{ item.name }}</b>：{{ item.note }}
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== CTA ==================== -->
     <section class="cta-section">
       <div class="cta-pattern" aria-hidden="true"></div>
       <div class="container cta-inner" data-reveal>
-        <h2>探索丝路非遗，传承文化记忆</h2>
-        <p>从一条古道开始，读懂宁夏非遗的地理与历史。</p>
+        <h2>从样本走向研究</h2>
+        <p>查看项目成果、资料出处和仍需核验的问题。</p>
         <div class="cta-buttons">
-          <router-link to="/archive" class="btn btn-primary btn-lg">开始探索</router-link>
-          <router-link to="/about" class="btn btn-ghost btn-lg">了解更多</router-link>
+          <router-link to="/project#results" class="btn btn-primary btn-lg">项目成果</router-link>
+          <router-link to="/about" class="btn btn-ghost btn-lg">数据说明</router-link>
         </div>
       </div>
     </section>
@@ -355,7 +252,7 @@
 import { Icon } from '@iconify/vue'
 import HomeGeoMap from '../components/HomeGeoMap.vue'
 import { heritageData, silkRoadRoutes, categories } from '../data/heritageData'
-import { getProjectStats, projectDeliverables } from '@/data/project'
+import { getProjectStats } from '@/data/project'
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -363,21 +260,21 @@ const pad = (n) => String(n).padStart(2, '0')
 const stats = getProjectStats()
 
 const platformStats = [
-  { value: String(stats.total), unit: '项', label: '代表性非遗' },
+  { value: String(stats.total), unit: '条', label: '本站选录样本' },
   { value: String(stats.cities), unit: '市', label: '覆盖地市' },
-  { value: String(stats.routes), unit: '条', label: '丝路古道' },
+  { value: String(stats.routes), unit: '条', label: '古道示意' },
   { value: String(stats.categories), unit: '类', label: '遗产类别' }
 ]
 
 // ---------- 平台定位：工作路径 ----------
 const workflow = [
   {
-    title: '资源普查与建档',
-    desc: '系统搜集宁夏境内丝路相关非遗资源，构建可检索、可关联的非遗地理数据库。'
+    title: '样本整理与建档',
+    desc: '整理项目名称、地区和图像，区分已核验的名录信息和仍需补证的线索。'
   },
   {
     title: '空间分析与可视化',
-    desc: '以 WebGIS 呈现非遗分布格局、传播脉络与历史演变，让空间关系成为阅读入口。'
+    desc: '按地市、类别和历史时期查看样本，比较古道与展示点的空间关系。'
   },
   {
     title: '保护与传播',
@@ -399,8 +296,8 @@ const categoryStats = categories
   .map((name) => ({ name, count: heritageData.filter((item) => item.category === name).length }))
   .filter((item) => item.count > 0)
 
-const LEVEL_KEY = { 国家级: 'national', 自治区级: 'regional', 市级: 'municipal' }
-const levelOrder = ['国家级', '自治区级', '市级']
+const LEVEL_KEY = { 国家级: 'national', 自治区级: 'regional', 市级: 'municipal', 待核实: 'pending' }
+const levelOrder = Object.keys(LEVEL_KEY)
 const levelRaw = levelOrder
   .map((name) => ({
     name,
@@ -426,69 +323,6 @@ const routeBrief = (route) => {
   return first ? first + '。' : route.desc
 }
 
-// ---------- 平台功能（保留原首页全部入口） ----------
-const features = [
-  {
-    icon: 'map',
-    title: 'GIS 地图展示',
-    description: '交互式地图展示非遗点位分布，支持多图层切换与空间分析',
-    link: '/map'
-  },
-  {
-    icon: 'map-time',
-    title: '时间轴传播演变',
-    description: '动态展示不同历史时期非遗传播路径与演变过程',
-    link: '/map'
-  },
-  {
-    icon: 'map-book',
-    title: '非遗数字档案',
-    description: '完整的非遗项目数字档案，包含图文、视频、传承信息',
-    link: '/archive'
-  },
-  {
-    icon: 'globe-shield',
-    title: '保护与振兴策略',
-    description: '基于 GIS 分析提出分级保护与乡村振兴协同建议',
-    link: '/protection'
-  },
-  {
-    icon: 'map-stat',
-    title: '三维数据大屏',
-    description: '沉浸式三维大屏，纵览五市非遗格局、丝路古道与核心数据',
-    link: '/screen'
-  },
-  {
-    icon: 'cube-3d',
-    title: '文物三维场景展示',
-    description: '照片转高斯泼溅场景重建，以飞行相机自由漫游查看文物与原境',
-    tip: '基于实景照片的高斯泼溅场景重建，支持飞行相机自由漫游；进入详情页后点击「载入三维场景」即可体验',
-    link: '/archive/1'
-  }
-]
-
-// ---------- 首页成果摘要：统一数据层中的软件平台成果 ----------
-const homeDeliverables = projectDeliverables.filter(
-  (item) => item.category === 'SOFTWARE' && item.route
-)
-
-const conditionalNotes = homeDeliverables
-  .filter((item) => item.verificationStatus === 'CONDITIONAL' && item.verificationNote)
-  .map((item) => ({ name: item.name, note: item.verificationNote }))
-
-const DELIVERABLE_LABELS = {
-  SOFTWARE: '平台',
-  DATA: '数据',
-  ASSET: '场景'
-}
-const categoryLabel = (category) => DELIVERABLE_LABELS[category] || category
-
-const STATUS_LABELS = {
-  VERIFIED: '已核验',
-  CONDITIONAL: '有条件核验',
-  NOT_VERIFIED: '未核验'
-}
-const statusLabel = (status) => STATUS_LABELS[status] || status
 </script>
 
 <style lang="scss" scoped>
@@ -629,8 +463,8 @@ const statusLabel = (status) => STATUS_LABELS[status] || status
 
 .hero-en {
   font-family: var(--font-en);
-  font-size: 0.72rem;
-  letter-spacing: 0.24em;
+  font-size: 0.84rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-text-muted);
 }
@@ -937,6 +771,8 @@ const statusLabel = (status) => STATUS_LABELS[status] || status
     background: var(--level-regional);
   }
 
+  &.pending { background: #6d7676; }
+
   &.municipal {
     background: var(--level-municipal);
   }
@@ -1162,302 +998,6 @@ const statusLabel = (status) => STATUS_LABELS[status] || status
 }
 
 // ============================================
-// 平台功能
-// ============================================
-.features-section {
-  background: var(--color-paper);
-}
-
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: clamp(32px, 5vw, 88px);
-  margin-top: var(--space-8);
-}
-
-.feature-row {
-  display: grid;
-  grid-template-columns: 26px 44px minmax(0, 1fr) 20px;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-5) 0;
-  border-bottom: 1px solid var(--color-border-light);
-  text-decoration: none;
-  transition: border-color var(--duration-fast) var(--ease-out);
-
-  &:hover {
-    border-bottom-color: var(--color-secondary);
-
-    .feature-arrow {
-      opacity: 1;
-      transform: translateX(3px);
-    }
-
-    .feature-icon {
-      color: var(--color-secondary-dark);
-    }
-  }
-}
-
-.feature-no {
-  font-family: var(--font-en);
-  font-size: var(--text-label);
-  color: var(--color-text-muted);
-}
-
-.feature-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--color-border-light);
-  border-radius: 50%;
-  color: var(--color-primary);
-  font-size: 19px;
-  transition: color var(--duration-fast) var(--ease-out);
-}
-
-.feature-body {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-
-  strong {
-    font-family: var(--font-sub);
-    font-size: var(--text-body);
-    font-weight: 600;
-    color: var(--color-text);
-  }
-
-  span {
-    font-size: var(--text-caption);
-    line-height: 1.7;
-    color: var(--color-text-muted);
-  }
-}
-
-.feature-arrow {
-  color: var(--color-primary);
-  opacity: 0;
-  transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
-}
-
-// ============================================
-// GIS 地图说明（深色锚点）
-// ============================================
-.platform-section {
-  background: var(--color-primary-dark);
-  color: var(--color-background);
-  overflow: hidden;
-}
-
-.platform-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: clamp(32px, 5vw, 88px);
-  align-items: center;
-}
-
-.section-head--light {
-  .eyebrow {
-    color: var(--color-secondary-light);
-
-    span {
-      color: var(--color-secondary-light);
-    }
-  }
-
-  h2 {
-    color: var(--color-background);
-  }
-
-  .section-desc {
-    color: rgba(255, 248, 231, 0.82);
-  }
-}
-
-.platform-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-6);
-}
-
-.platform-section .btn-secondary {
-  color: var(--color-background);
-  border-color: rgba(255, 248, 231, 0.5);
-
-  &:hover {
-    background: var(--color-secondary);
-    border-color: var(--color-secondary);
-    color: var(--color-gold-ink);
-  }
-}
-
-.platform-more {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  font-size: var(--text-caption);
-  color: rgba(255, 248, 231, 0.7);
-
-  a {
-    color: rgba(255, 248, 231, 0.9);
-    text-decoration: none;
-
-    &:hover {
-      color: var(--color-secondary-light);
-    }
-  }
-
-  i {
-    font-style: normal;
-    opacity: 0.5;
-  }
-}
-
-.platform-facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 32px;
-}
-
-.fact-item {
-  padding: var(--space-5) 0;
-  border-top: 1px solid rgba(255, 248, 231, 0.18);
-
-  strong {
-    display: block;
-    font-family: var(--font-en);
-    font-size: clamp(2.2rem, 3.6vw, 3rem);
-    font-weight: 400;
-    line-height: 1;
-    color: var(--color-secondary-light);
-  }
-
-  em {
-    font-style: normal;
-    font-size: var(--text-caption);
-    margin-left: 4px;
-  }
-
-  span {
-    display: block;
-    margin-top: var(--space-2);
-    font-size: var(--text-caption);
-    color: rgba(255, 248, 231, 0.74);
-  }
-}
-
-.platform-routes {
-  grid-column: 1 / -1;
-  padding-top: var(--space-4);
-  border-top: 1px solid rgba(255, 248, 231, 0.18);
-  font-size: var(--text-label);
-  letter-spacing: var(--tracking-wide);
-  color: rgba(255, 248, 231, 0.72);
-}
-
-// ============================================
-// 项目成果（统一数据层）
-// ============================================
-.deliverables-section {
-  background: var(--color-paper);
-}
-
-.deliverables-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  gap: clamp(32px, 5vw, 88px);
-  align-items: start;
-}
-
-.results-block {
-  padding-top: var(--space-2);
-}
-
-.results-title {
-  font-family: var(--font-sub);
-  font-size: var(--text-h5);
-  font-weight: 600;
-  color: var(--color-primary-dark);
-  padding-top: var(--space-3);
-  border-top: 2px solid var(--color-primary);
-}
-
-.results-block ul {
-  list-style: none;
-  margin-top: var(--space-4);
-}
-
-.results-block li {
-  border-bottom: 1px solid var(--color-border-light);
-
-  a {
-    display: grid;
-    grid-template-columns: 54px minmax(0, 1fr) 16px;
-    align-items: center;
-    gap: var(--space-3);
-    padding: var(--space-3) 0;
-    text-decoration: none;
-
-    &:hover {
-      .result-name {
-        color: var(--color-primary);
-      }
-
-      .result-arrow {
-        opacity: 1;
-        transform: translateX(3px);
-      }
-    }
-  }
-}
-
-.result-type {
-  font-size: var(--text-label);
-  letter-spacing: var(--tracking-wide);
-  color: var(--color-primary);
-}
-
-.result-name {
-  font-size: var(--text-body-sm);
-  color: var(--color-text);
-  transition: color var(--duration-fast) var(--ease-out);
-}
-
-.result-arrow {
-  color: var(--color-primary);
-  opacity: 0;
-  transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
-}
-
-// 非完全核验成果的状态提示
-.result-status {
-  margin-left: var(--space-2);
-  font-style: normal;
-  font-size: var(--text-label);
-  color: var(--color-text-muted);
-}
-
-// 条件性成果的简短核验说明
-.results-note {
-  margin-top: var(--space-4);
-  font-size: var(--text-caption);
-  line-height: 1.6;
-  color: var(--color-text-muted);
-
-  b {
-    color: var(--color-primary);
-    font-weight: 600;
-  }
-}
-
-// ============================================
 // CTA
 // ============================================
 .cta-section {
@@ -1561,9 +1101,7 @@ const statusLabel = (status) => STATUS_LABELS[status] || status
   }
 
   .intro-grid,
-  .distribution-grid,
-  .deliverables-grid,
-  .platform-grid {
+  .distribution-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -1586,14 +1124,7 @@ const statusLabel = (status) => STATUS_LABELS[status] || status
     border-top: 1px solid var(--color-border-light);
   }
 
-  .feature-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
-  .platform-section {
-    padding-top: var(--space-16);
-    padding-bottom: var(--space-16);
-  }
 }
 
 @media (max-width: 640px) {
@@ -1614,8 +1145,8 @@ const statusLabel = (status) => STATUS_LABELS[status] || status
   }
 
   .hero-en {
-    font-size: 0.62rem;
-    letter-spacing: 0.16em;
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
   }
 
   .hero-lead {
@@ -1650,7 +1181,7 @@ const statusLabel = (status) => STATUS_LABELS[status] || status
   }
 
   .intro-tags {
-    grid-template-columns: repeat(2, max-content);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .hero-visual :deep(.geo-map) {
@@ -1678,23 +1209,6 @@ const statusLabel = (status) => STATUS_LABELS[status] || status
     row-gap: var(--space-6);
   }
 
-  .feature-row {
-    grid-template-columns: 22px 40px minmax(0, 1fr);
-    gap: var(--space-2);
-
-    .feature-arrow {
-      display: none;
-    }
-  }
-
-  .platform-facts {
-    gap: 0 var(--space-4);
-  }
-
-  .results-block li a {
-    grid-template-columns: 46px minmax(0, 1fr) 14px;
-  }
-
   .cta-buttons {
     .btn {
       width: 100%;
@@ -1710,5 +1224,9 @@ const statusLabel = (status) => STATUS_LABELS[status] || status
   min-height: 44px;
   margin-top: var(--space-4);
   font-size: var(--text-caption);
+}
+@media (max-width: 360px) {
+  .hero-actions .btn { flex-basis: 100%; }
+  .hero-quick { flex-wrap: wrap; }
 }
 </style>

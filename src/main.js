@@ -10,7 +10,7 @@ import router from './router'
 import './styles/main.scss'
 
 // Font-GIS 图标集离线注册（无需运行时请求 Iconify API）
-import gisIcons from '@iconify-json/gis/icons.json'
+import gisIcons from 'virtual:gis-icons'
 addCollection(gisIcons)
 
 const app = createApp(App)

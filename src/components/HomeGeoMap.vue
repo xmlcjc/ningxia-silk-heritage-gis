@@ -4,7 +4,7 @@
       <svg
         :viewBox="`0 0 ${MAP_W} ${MAP_H}`"
         role="img"
-        aria-label="宁夏回族自治区非遗地理分布示意图：以真实行政边界为底，叠加黄河、四条丝路古道与 20 项非遗点位"
+        :aria-label="`宁夏地理分布示意图：黄河、${silkRoadRoutes.length} 条古道与本站 ${heritageData.length} 条选录样本`"
       >
         <defs>
           <clipPath id="nx-province-clip">
@@ -66,7 +66,7 @@
         <path :d="riverPath" class="river-halo" />
         <path :d="riverPath" class="river-line" />
 
-        <!-- 四条丝路古道（真实走向，边缘渐隐） -->
+        <!-- 四条丝路古道（示意走向，边缘渐隐） -->
         <g mask="url(#nx-route-fade)">
           <path
             v-for="route in routePaths"
@@ -79,7 +79,7 @@
 
         <text class="river-label" :x="riverLabel.x" :y="riverLabel.y" text-anchor="middle">黄河</text>
 
-        <!-- 20 项非遗点位（真实经纬度） -->
+        <!-- 本站样本示意点 -->
         <g
           v-for="point in points"
           :key="point.id"
@@ -117,11 +117,16 @@
       </svg>
     </div>
 
+    <p class="geo-map__credit">
+      卫星影像：EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0；
+      行政边界：© OpenStreetMap contributors（ODbL 1.0）
+    </p>
+
     <figcaption class="geo-map__caption">
-      <span class="legend-item"><i class="legend-dot"></i>非遗点位 20</span>
-      <span class="legend-item"><i class="legend-route"></i>丝路古道 4</span>
+      <span class="legend-item"><i class="legend-dot"></i>选录样本 {{ heritageData.length }}</span>
+      <span class="legend-item"><i class="legend-route"></i>古道示意 {{ silkRoadRoutes.length }}</span>
       <span class="legend-item"><i class="legend-river"></i>黄河</span>
-      <span class="legend-source">据宁夏行政边界与项目真实坐标绘制</span>
+      <span class="legend-source">点位为展示位置，邻近点可能重合</span>
     </figcaption>
   </figure>
 </template>
@@ -134,9 +139,7 @@ import { heritageData, silkRoadRoutes } from '../data/heritageData'
 import yellowRiverGeo from '../data/yellow-river.geo.json'
 import satImage from '../assets/textures/nx_sat.webp'
 
-// ============ 投影：与卫星纹理同为 Web Mercator ============
-// 卫星底图由脚本按宁夏轮廓的 Web Mercator 外接框裁切，
-// 因此矢量层必须使用同一投影，城市边界 / 黄河 / 古道才能与地形严格套合。
+// nx_sat.webp 经重采样后像素行随纬度线性变化，按中纬线修正东西方向比例。
 const MAP_W = 480
 const PAD = 22
 
@@ -155,9 +158,9 @@ for (const polygon of provincePolygons) {
   }
 }
 
-const mercatorY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
-const rawX = (lon) => ((lon - minLon) * Math.PI) / 180
-const rawY = (lat) => mercatorY(maxLat) - mercatorY(lat)
+const longitudeScale = Math.cos((minLat + maxLat) * Math.PI / 360)
+const rawX = (lon) => (lon - minLon) * longitudeScale
+const rawY = (lat) => maxLat - lat
 const rawW = rawX(maxLon)
 const rawH = rawY(minLat)
 const MAP_H = Math.round((MAP_W * rawH) / rawW)
@@ -226,12 +229,12 @@ const routePaths = silkRoadRoutes.map((route) => {
 })
 
 // ============ 非遗点位 ============
-const LEVEL_KEY = { 国家级: 'national', 自治区级: 'regional', 市级: 'municipal' }
-const LEVEL_RADIUS = { national: 4.2, regional: 3.3, municipal: 2.8 }
+const LEVEL_KEY = { 国家级: 'national', 自治区级: 'regional', 市级: 'municipal', 待核实: 'pending' }
+const LEVEL_RADIUS = { national: 4.2, regional: 3.3, municipal: 2.8, pending: 3.1 }
 
 const points = heritageData.map((item) => {
   const [x, y] = project(item.lng, item.lat)
-  const levelKey = LEVEL_KEY[item.level] || 'regional'
+  const levelKey = LEVEL_KEY[item.level] || 'pending'
   return {
     id: item.id,
     name: item.name,
@@ -396,7 +399,7 @@ const callouts = computed(() => calloutDefs.map((def) => {
 
 .callout-text {
   font-family: var(--font-sub);
-  font-size: 13px;
+  font-size: 16px;
   letter-spacing: 0.06em;
   fill: var(--color-text);
   paint-order: stroke fill;
@@ -421,6 +424,14 @@ const callouts = computed(() => calloutDefs.map((def) => {
 }
 
 // ---- 图例 ----
+.geo-map__credit {
+  margin: var(--space-2) 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
 .geo-map__caption {
   display: flex;
   align-items: center;
@@ -429,8 +440,8 @@ const callouts = computed(() => calloutDefs.map((def) => {
   margin-top: var(--space-2);
   padding-top: var(--space-3);
   border-top: 1px solid var(--color-border-light);
-  font-size: var(--text-caption);
-  color: var(--color-text-muted);
+  font-size: 14px;
+  color: var(--color-text-medium);
 }
 
 .legend-item {
@@ -462,8 +473,8 @@ const callouts = computed(() => calloutDefs.map((def) => {
 
 .legend-source {
   margin-left: auto;
-  color: var(--color-text-muted);
-  opacity: 0.85;
+  color: var(--color-text-medium);
+  font-size: 13px;
 }
 
 @media (max-width: 1024px) {

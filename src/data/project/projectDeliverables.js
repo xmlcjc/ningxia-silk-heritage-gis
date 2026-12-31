@@ -39,18 +39,18 @@ export const projectDeliverables = [
     id: 'heritage-records',
     name: '非遗项目数据',
     category: 'DATA',
-    description: '平台当前收录的宁夏丝路非遗项目记录，含图文、地理坐标、级别、类别、传承人等字段。',
+    description: '20 条选录档案，包含图文、示意坐标、名录依据和核对日期。',
     availability: 'AVAILABLE',
     verificationStatus: 'CONDITIONAL',
     route: null,
-    evidence: ['src/data/heritageData.js'],
-    verificationNote: '记录数量以 getProjectStats().total 为准（本批实测为 20 条）；记录存在不代表其官方名录身份、传承人信息已逐项核实，也不是可下载的完整数据库。'
+    evidence: ['src/data/heritageData.js', 'src/data/archiveEvidence.js'],
+    verificationNote: '名录级别只适用于各档案注明的正式项目。未能确认的项目身份、传承人或图像授权均标明待核实。'
   },
   {
     id: 'three-dimension-scenes',
     name: '三维场景资源',
     category: 'ASSET',
-    description: '由实景照片重建的 3D 高斯泼溅场景（.sog），用于非遗详情与场景预览的沉浸式查看。',
+    description: '三维展示成果包含5个3D高斯泼溅文件，其中3个人物场景与制砚或花儿演唱的关联待核，另2个人物仅作区域背景。',
     availability: 'AVAILABLE',
     verificationStatus: 'CONDITIONAL',
     route: null,
@@ -61,6 +61,6 @@ export const projectDeliverables = [
       'public/models/guoshoujing.sog',
       'public/models/liyuanhao.sog'
     ],
-    verificationNote: '5 个场景文件均存在；李元昊、郭守敬两件模型与「青铜峡黄河祭祀」条目的语义对应关系尚待确认；Poly Haven 器物模型为第三方素材，不计入本项目成果。'
+    verificationNote: '三个人物场景的人物身份和技艺关联待核实。李元昊和郭守敬模型仅作区域背景，非祭祀仪式实景。未启用的 Poly Haven 素材不计入成果。'
   }
 ]

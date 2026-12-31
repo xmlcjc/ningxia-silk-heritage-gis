@@ -115,7 +115,14 @@
     </head>
     <body>
         <script type="module">
-            import { createViewer } from '/viewer/index.js';
+            const report = state => {
+                if (window.parent !== window) window.parent.postMessage({ type: 'nx-scene', state }, location.origin);
+            };
+            const fail = () => report('failed');
+            window.addEventListener('unhandledrejection', fail);
+            window.addEventListener('error', fail);
+            document.addEventListener('webglcontextlost', fail, true);
+            const { createViewer } = await import('/viewer/index.js');
 
             const sp = new URL(location.href).searchParams;
             const contentUrl = sp.get('content');
@@ -124,6 +131,14 @@
             const poster = posterUrl ? new Image() : null;
             if (poster) poster.src = posterUrl;
 
+            // 默认收起提示面板，保留工具栏的键盘按钮和访客手动选择。
+            try {
+                if (localStorage.getItem('controlsPanelOpen') === null) {
+                    localStorage.setItem('controlsPanelOpen', 'false');
+                }
+            } catch {
+                // 禁止存储时沿用查看器默认行为。
+            }
             const viewer = await createViewer({
                 container: document.body,
                 contentUrl,
@@ -135,6 +150,12 @@
                 noanim: true,
                 ui: true
             });
+
+            // 查看器会在内部捕获模型加载异常，直接订阅 PlayCanvas 资产错误事件。
+            viewer.app.assets.on('error', fail);
+            window.addEventListener('pagehide', () => viewer.destroy(), { once: true });
+            viewer.events.on('loaded:changed', loaded => { if (loaded) report('ready'); });
+            if (viewer.state.loaded) report('ready');
 
             // 环绕拍摄的物体模型没有预设拍摄视角，交由查看器按包围盒自动框选，
             // 并保留环绕相机（物体展示以拖动环视为主，飞行相机不易操控）

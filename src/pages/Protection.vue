@@ -8,38 +8,88 @@
         </p>
         <h1 data-reveal>保护路径与乡村振兴</h1>
         <p class="hero-lead" data-reveal>
-          探索非遗保护与乡村振兴协同发展的新路径
+          从环灵道主题下的两个展示点出发，讨论如何为社区调研选点、核实资料，并与当地居民共同设计保护方案。
         </p>
       </div>
     </header>
 
+    <section id="huanling-case" class="section section--paper case-study" aria-labelledby="case-title">
+      <div class="container">
+        <div class="section-head" data-reveal>
+          <p class="eyebrow">环灵道 · 示范方案 · 尚未实施</p>
+          <h2 id="case-title">同属环灵道主题，两个展示点离路线有多远？</h2>
+          <p class="section-desc">贺兰砚与回族花儿都有国家级名录原文可查，也都被本站归入环灵道主题。选取一项传统技艺和一项传统音乐，可以比较主题归类与地理邻近是否一致。</p>
+        </div>
+
+        <div class="case-results">
+          <article v-for="sample in samples" :key="sample.id">
+            <h3>{{ sample.name }}</h3>
+            <p>{{ sample.city }} · {{ sample.county }}示意点（{{ sample.lng }}°E，{{ sample.lat }}°N）</p>
+            <p class="case-distance">距示意线约 <strong>{{ sample.km.toFixed(1) }}</strong> 千米</p>
+            <div class="distance-rail" aria-hidden="true">
+              <span :style="{ width: sample.km / scaleKm * 100 + '%' }"></span>
+            </div>
+            <p class="case-scale">0 至 {{ scaleKm }} 千米</p>
+            <p>{{ sample.evidence.officialName }} · {{ sample.evidence.number }}</p>
+            <nav :aria-label="sample.name + '资料与位置'">
+              <router-link :to="'/archive/' + sample.id">查看档案</router-link>
+              <router-link :to="{ path: '/map', query: { id: sample.id } }">定位示意点</router-link>
+              <a :href="sample.evidence.sources[0].url" target="_blank" rel="noopener noreferrer">名录原文 ↗</a>
+            </nav>
+          </article>
+        </div>
+
+        <div class="case-method">
+          <div>
+            <h3>如何测量</h3>
+            <p>使用本站档案坐标与环灵道示意线的 {{ route.coordinates.length }} 个顶点，以每个样本点为原点，将经纬度差近似换算为平面千米。对相邻顶点构成的每段求最近距离，取其中最小值。</p>
+            <details>
+              <summary>查看换算方法与路线顶点</summary>
+              <p>取地球平均半径 6371.0088 千米。纬度差乘以 π × 6371.0088 / 180，经度差在此基础上再乘以样本纬度的余弦。垂足超出线段时选最近端点。下列顶点按经度、纬度排列，单位为度。</p>
+              <p>{{ route.coordinates.map(pair => pair.join('，')).join(' → ') }}</p>
+            </details>
+          </div>
+          <div>
+            <h3>如何解读</h3>
+            <p>{{ finding }} 名录原文可核对项目身份。展示点的采集精度、古道走向的史料依据均待核实。此处距离不能当作交通里程，也无法证明历史传播关系、实际传承地或保护范围。</p>
+            <router-link class="case-link" :to="{ path: '/map', query: { route: route.name } }">在 GIS 地图查看环灵道 →</router-link>
+          </div>
+        </div>
+
+        <div class="case-application">
+          <h3>如何用于社区调研</h3>
+          <p>可把两个项目列为访谈候选，分别向当地文化馆和传承群体核实制砚工坊、花儿演唱活动的时间与地点。取得同意后记录可公开的位置和材料出处，再评估是否适合开展社区展演或研学。示意点不能直接用于安排行程。</p>
+        </div>
+      </div>
+    </section>
+
     <section class="section">
       <div class="container">
         <div class="section-head" data-reveal>
-          <p class="eyebrow"><span>01</span>现状</p>
-          <h2>现状分析</h2>
-          <p class="section-desc">传承、传播、资料与空间分布的四类现实问题</p>
+          <p class="eyebrow"><span>01</span>问题</p>
+          <h2>实地调研需要核实什么？</h2>
+          <p class="section-desc">下面四个问题供田野访谈使用，答案仍需当地社区和保护单位参与核实。</p>
         </div>
         <div class="problems-grid" data-reveal-stagger>
           <div class="problem-card">
             <div class="problem-icon"><Icon icon="gis:flag" width="30" height="30" /></div>
-            <h3>传承断层</h3>
-            <p>年轻一代对传统技艺兴趣降低，传承人老龄化严重，部分非遗项目面临失传风险</p>
+            <h3>传习机会</h3>
+            <p>有哪些人愿意学习？师徒之间如何安排时间、场地与材料费用？</p>
           </div>
           <div class="problem-card">
             <div class="problem-icon"><Icon icon="gis:signpost" width="30" height="30" /></div>
-            <h3>传播不足</h3>
-            <p>非遗传播方式传统，缺乏现代化传播手段，公众认知度和参与度有待提高</p>
+            <h3>公众参与</h3>
+            <p>社区已有的展演和课程面向谁？参与者希望改善哪些环节？</p>
           </div>
           <div class="problem-card">
             <div class="problem-icon"><Icon icon="gis:folder-maps" width="30" height="30" /></div>
-            <h3>资料分散</h3>
-            <p>非遗资料分散保存，缺乏系统化整理和数字化存档，难以有效利用和共享</p>
+            <h3>资料保管</h3>
+            <p>照片、录音和访谈稿由谁保管？哪些资料获准公开和再利用？</p>
           </div>
           <div class="problem-card">
             <div class="problem-icon"><Icon icon="gis:map" width="30" height="30" /></div>
-            <h3>空间分布不均</h3>
-            <p>非遗资源空间分布不均衡，部分地区资源富集但缺乏整合，难以形成集聚效应</p>
+            <h3>位置记录</h3>
+            <p>档案点位对应工坊、展演场所还是行政区示意点？哪些地区的记录仍有空缺？</p>
           </div>
         </div>
       </div>
@@ -49,14 +99,14 @@
       <div class="container">
         <div class="section-head" data-reveal>
           <p class="eyebrow"><span>02</span>建议</p>
-          <h2>GIS支持下的保护建议</h2>
+          <h2>GIS 支持下的保护建议</h2>
           <p class="section-desc">分级、分类、集聚与线路串联的保护策略</p>
         </div>
         <div class="strategies-grid" data-reveal-stagger>
           <div class="strategy-card">
             <span class="strategy-number">01</span>
             <h3>分级保护</h3>
-            <p>根据非遗价值和濒危程度进行分级，制定差异化保护策略，优先保护濒危项目</p>
+            <p>与传承群体核对传习频次、学徒数量和资源需求，结合意愿讨论支持顺序。</p>
           </div>
           <div class="strategy-card">
             <span class="strategy-number">02</span>
@@ -66,12 +116,12 @@
           <div class="strategy-card">
             <span class="strategy-number">03</span>
             <h3>集聚保护</h3>
-            <p>识别非遗空间集聚区，重点保护，打造非遗特色村镇，促进整体保护与发展</p>
+            <p>先评估样本覆盖和坐标准确性，再与社区确认是否有共享工坊或展演空间的需求。</p>
           </div>
           <div class="strategy-card">
             <span class="strategy-number">04</span>
             <h3>线路串联</h3>
-            <p>以丝路古道为线索，串联沿线非遗资源，打造文化旅游线路，实现连片展示</p>
+            <p>以古道主题组织访谈，查证文献和口述材料后再讨论展示线路。</p>
           </div>
         </div>
       </div>
@@ -88,7 +138,7 @@
           <div class="combine-card">
             <div class="combine-icon"><Icon icon="gis:map-route" width="30" height="30" /></div>
             <h3>非遗+旅游</h3>
-            <p>将非遗元素融入旅游产品，打造非遗体验旅游，增加游客参与感，带动地方经济</p>
+            <p>可与工坊试办小班体验课，记录参与反馈、材料成本及传承人收入，评估能否持续。</p>
             <div class="combine-tags">
               <span>文旅融合</span>
               <span>体验旅游</span>
@@ -98,7 +148,7 @@
           <div class="combine-card">
             <div class="combine-icon"><Icon icon="gis:poi-home" width="30" height="30" /></div>
             <h3>非遗+社区</h3>
-            <p>在社区开展非遗活动，培养社区居民文化认同，让非遗成为社区文化建设的重要内容</p>
+            <p>可邀请社区成员共同策划节庆展演，提前商定影像授权、参与费用和成果返还方式。</p>
             <div class="combine-tags">
               <span>社区参与</span>
               <span>文化认同</span>
@@ -114,19 +164,19 @@
         <div class="section-head" data-reveal>
           <p class="eyebrow"><span>04</span>路径</p>
           <h2>协同发展路径</h2>
-          <p class="section-desc">从资源普查到实施推广的推进顺序</p>
+          <p class="section-desc">拟议步骤，具体安排需与社区协商。</p>
         </div>
         <div class="path-flow" data-reveal-stagger>
           <div class="path-step">
             <div class="path-icon"><Icon icon="gis:map-stat" width="28" height="28" /></div>
-            <h3>资源普查</h3>
-            <p>运用GIS技术进行非遗资源全面普查，建立空间数据库</p>
+            <h3>资料核对</h3>
+            <p>邀请当地机构复核档案和坐标，记录缺项与采集授权。</p>
           </div>
           <div class="path-arrow" aria-hidden="true">→</div>
           <div class="path-step">
             <div class="path-icon"><Icon icon="gis:zoom-in" width="28" height="28" /></div>
             <h3>价值评估</h3>
-            <p>评估非遗价值和濒危程度，确定保护优先级</p>
+            <p>共同评估传承需求和资源限制，讨论保护优先级。</p>
           </div>
           <div class="path-arrow" aria-hidden="true">→</div>
           <div class="path-step">
@@ -138,7 +188,7 @@
           <div class="path-step">
             <div class="path-icon"><Icon icon="gis:location-arrow" width="28" height="28" /></div>
             <h3>实施推广</h3>
-            <p>落地实施保护措施，开展文旅融合项目，推广经验</p>
+            <p>小范围试行，复核社区反馈和参与成本，再决定是否推广。</p>
           </div>
         </div>
       </div>
@@ -148,13 +198,26 @@
 
 <script setup>
 import { Icon } from '@iconify/vue'
+import { heritageData, silkRoadRoutes } from '../data/heritageData.js'
+import { distanceToLineKm } from '../utils/distanceToLineKm.js'
+
+const route = silkRoadRoutes.find(item => item.id === 'huanling')
+const samples = [1, 2].map(id => {
+  const sample = heritageData.find(item => item.id === id)
+  return { ...sample, km: distanceToLineKm([sample.lng, sample.lat], route.coordinates) }
+})
+const scaleKm = Math.max(10, Math.ceil(Math.max(...samples.map(sample => sample.km)) / 10) * 10)
+const [near, far] = [...samples].sort((a, b) => a.km - b.km)
+const difference = (far.km - near.km).toFixed(1)
+const finding = Number(difference)
+  ? `按当前图上位置，${near.name}的展示点比${far.name}的展示点近约 ${difference} 千米。相同的主题标签并不意味着到示意线的距离相同。`
+  : '两处示意点与示意线的距离在当前显示精度下相近。'
 </script>
 
 <style scoped lang="scss">
 // ============================================
 // 保护路径与乡村振兴
 // 视觉母版：Home.vue / Archive.vue（暖白宣纸 + 赭石鎏金 + 编辑部式左对齐）
-// 仅调整视觉，不改动原有文案、章节数量与业务结构
 // ============================================
 
 .protection-page {
@@ -255,7 +318,7 @@ import { Icon } from '@iconify/vue'
 }
 
 // ============================================
-// 01 现状分析
+// 01 实地调研需要核实什么？
 // ============================================
 .problems-grid {
   display: grid;
@@ -515,5 +578,57 @@ import { Icon } from '@iconify/vue'
   .hero-lead {
     font-size: var(--text-body-sm);
   }
+}
+#huanling-case { scroll-margin-top: 88px; }
+.case-study {
+  h3 { font-family: var(--font-display); color: var(--color-primary-dark); font-size: 1.22rem; }
+  p:not(.eyebrow) { line-height: 1.85; margin-top: 8px; }
+  a, summary {
+    color: var(--color-primary-dark);
+    cursor: pointer;
+    text-underline-offset: 4px;
+    text-decoration: underline;
+    padding: 10px 0;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  a { display: inline-block; }
+  nav { display: flex; flex-wrap: wrap; column-gap: 18px; margin-top: 8px; }
+}
+
+.case-results, .case-method {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.case-results article {
+  background: var(--color-surface);
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+}
+
+.case-method { margin: var(--space-8) 0; }
+.case-method details { margin-top: 8px; }
+.case-distance strong {
+  margin: 0 4px;
+  color: var(--color-primary);
+  font-size: 2rem;
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.distance-rail {
+  height: 12px;
+  border-radius: 6px;
+  background: #eadfcb;
+  span { display: block; height: 100%; border-radius: inherit; background: #925023; }
+}
+.case-scale { font-size: .85rem; text-align: right; }
+.case-application { border-left: 3px solid var(--color-gold-refined); padding-left: 20px; }
+
+@media (max-width: 768px) {
+  .case-results, .case-method { grid-template-columns: minmax(0, 1fr); }
+  .case-study nav { font-size: .92rem; column-gap: 14px; }
 }
 </style>

@@ -21,14 +21,15 @@
 
     <!-- 舞台 -->
     <div v-show="!minimized" class="pip-stage">
-      <iframe
+      <SceneFrame
         v-if="frameSrc"
         class="pip-frame"
         :src="frameSrc"
         title="三维场景速览"
-        allow="fullscreen"
       />
       <div class="pip-foot">
+        <span v-if="item.id === 20" class="pip-note">区域背景，非仪式实景</span>
+        <span v-else class="pip-note">场景关联待核</span>
         <button class="pip-link" type="button" @click="goFull">查看完整档案 →</button>
       </div>
     </div>
@@ -36,7 +37,8 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onBeforeUnmount } from 'vue'
+import SceneFrame from './SceneFrame.vue'
 import { useRouter } from 'vue-router'
 
 const props = defineProps({
@@ -79,6 +81,7 @@ const onDragStart = (e) => {
   offsetY = e.clientY - rect.top
   window.addEventListener('pointermove', onDragMove)
   window.addEventListener('pointerup', onDragEnd, { once: true })
+  window.addEventListener('pointercancel', onDragEnd, { once: true })
 }
 
 const onDragMove = (e) => {
@@ -94,7 +97,10 @@ const onDragMove = (e) => {
 const onDragEnd = () => {
   dragging = false
   window.removeEventListener('pointermove', onDragMove)
+  window.removeEventListener('pointerup', onDragEnd)
+  window.removeEventListener('pointercancel', onDragEnd)
 }
+onBeforeUnmount(onDragEnd)
 </script>
 
 <style lang="scss" scoped>
@@ -166,8 +172,8 @@ const onDragEnd = () => {
 .pip-actions { display: flex; gap: 4px; }
 
 .pip-btn {
-  width: 22px;
-  height: 22px;
+  width: 32px;
+  height: 32px;
   border: none;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.08);
@@ -199,6 +205,8 @@ const onDragEnd = () => {
   background: rgba(0, 0, 0, 0.25);
   border-top: 1px solid rgba(212, 160, 23, 0.18);
 }
+
+.pip-note { margin-right: auto; font-size: 12px; color: #f3e3c0; }
 
 .pip-link {
   border: none;

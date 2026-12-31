@@ -8,6 +8,10 @@
     "prebuild": "node scripts/sync-viewer.mjs",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "test:map": "node scripts/test-map.mjs",
+    "test:routes": "node scripts/test-routes.mjs",
+    "registers": "node scripts/export-registers.mjs",
     "sync:viewer": "node scripts/sync-viewer.mjs"
   },
   "dependencies": {

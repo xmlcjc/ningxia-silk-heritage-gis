@@ -9,7 +9,7 @@
 
       <div class="title-group">
         <div class="title-decor left"></div>
-        <h1 class="screen-title">宁夏丝路非遗 · 三维数据大屏</h1>
+        <h1 class="screen-title"><span class="brand-prefix">宁夏丝路非遗 · </span>三维数据大屏</h1>
         <div class="title-decor right"></div>
       </div>
 
@@ -42,11 +42,11 @@
         <div class="stat-grid">
           <div class="stat-item">
             <span class="stat-num">{{ stats.total }}</span>
-            <span class="stat-label">非遗项目</span>
+            <span class="stat-label">本站选录样本</span>
           </div>
           <div class="stat-item is-gold">
             <span class="stat-num">{{ stats.national }}</span>
-            <span class="stat-label">国家级</span>
+            <span class="stat-label">国家级样本</span>
           </div>
           <div class="stat-item">
             <span class="stat-num">{{ stats.cities }}</span>
@@ -54,18 +54,18 @@
           </div>
           <div class="stat-item">
             <span class="stat-num">{{ stats.routes }}</span>
-            <span class="stat-label">丝路古道</span>
+            <span class="stat-label">古道示意</span>
           </div>
         </div>
 
         <div class="chart-card">
-          <h2 class="chart-title"><i class="bar"></i>项目类别分布</h2>
+          <h2 class="chart-title"><i class="bar"></i>类别分布 · {{ scopedData.length }} 条样本</h2>
           <div ref="pieRef" class="chart-box pie-box"></div>
           <p class="sr-only">{{ categorySummaryText }}</p>
         </div>
 
         <div class="chart-card">
-          <h2 class="chart-title"><i class="bar"></i>保护级别构成</h2>
+          <h2 class="chart-title"><i class="bar"></i>名录级别 · {{ scopedData.length }} 条样本</h2>
           <div class="level-list">
             <button
               v-for="lv in levelStats"
@@ -89,19 +89,39 @@
       <!-- 中央 3D -->
       <div class="stage">
         <div
+          v-show="!terrainUnavailable"
           ref="containerRef"
           class="canvas-container"
           role="img"
-          aria-label="宁夏非遗三维地形场景：20 个非遗项目按保护级别分布于黄河沿岸与古道节点；可使用观赏视角按钮切换视角，等级筛选与项目榜单支持键盘操作"
+          aria-label="宁夏三维地形，展示本站选录样本和古道示意走向，可通过视角按钮和右栏项目列表浏览"
         ></div>
-        <p class="sr-only">
-          三维场景以宁夏地形为底图，展示非遗项目的地理分布与保护级别。键盘用户可使用观赏视角按钮、保护级别筛选与项目榜单浏览内容，无需旋转三维场景。
-        </p>
-        <div v-if="terrainUnavailable" class="terrain-fallback" role="status">
-          <h2>无法显示三维地图</h2>
-          <p>当前浏览器或设备无法启动 WebGL。请尝试开启浏览器的硬件加速，或换用支持 WebGL 的浏览器。</p>
-          <RouterLink to="/map" class="layer-btn">打开二维地图</RouterLink>
+        <div v-if="terrainUnavailable" class="terrain-fallback" :class="{ filtered: activeChips.length }">
+          <div class="fallback-caption" role="status">
+            <h2>宁夏地形 · 样本分布</h2>
+            <p>{{ terrainUnavailable }}，已切换至静态图</p>
+          </div>
+          <svg class="fallback-map" viewBox="-36 -30 1300 1958" role="img"
+               aria-label="宁夏地形俯视图，圆点为本站样本示意位置，相近点位可能重合">
+            <path :d="staticTerrain.outline" fill="#493829" stroke="#d8b06a" stroke-width="6" />
+            <image :href="satUrl" width="1230" height="1898" preserveAspectRatio="none" />
+            <circle v-for="p in staticTerrain.points" :key="p.item.id" :cx="p.x" :cy="p.y"
+                    r="16" :fill="levelColor(p.item.level)" stroke="#22170d" stroke-width="5"
+                    :opacity="itemMatches(p.item) ? 1 : 0.18" />
+            <text v-for="city in staticTerrain.cities" :key="city.name" :x="city.x + 34" :y="city.y + 17"
+                  fill="#fff7e7" stroke="#27180d" stroke-width="12" paint-order="stroke" font-size="51">
+              {{ city.name }}
+            </text>
+          </svg>
+          <div class="fallback-key">
+            <span v-for="name in displayLevels" :key="name"><i :style="{ background: levelColor(name) }"></i>{{ name }}</span>
+          </div>
+          <div class="fallback-links">
+            <RouterLink to="/map" class="layer-btn">打开二维地图</RouterLink>
+            <RouterLink to="/archive" class="layer-btn">数字档案</RouterLink>
+            <button type="button" class="layer-btn" @click="retryTerrain">重试三维</button>
+          </div>
         </div>
+        <div v-else-if="terrainLoading" class="terrain-loading" role="status">正在载入三维地形…</div>
 
         <!-- 悬停地级市：玻璃信息卡（跟随鼠标） -->
         <div
@@ -124,14 +144,14 @@
           </div>
         </div>
 
-        <div v-if="!terrainUnavailable" class="filter-bar">
+        <div v-if="!terrainUnavailable || activeChips.length" class="filter-bar">
           <button type="button" class="reset-btn" @click="resetAll">
-            <span class="reset-ico">⟲</span>复位视图
+            <span class="reset-ico">⟲</span>{{ terrainUnavailable ? '清除筛选' : '复位视图' }}
           </button>
-          <button type="button" class="layer-btn" :class="{ 'is-on': showNeighbors }" @click="toggleNeighbors">
+          <button v-if="!terrainUnavailable" type="button" class="layer-btn" :class="{ 'is-on': showNeighbors }" @click="toggleNeighbors">
             <span class="reset-ico">◈</span>{{ showNeighbors ? '周边省份' : '仅看宁夏' }}
           </button>
-          <button type="button" class="layer-btn" :class="{ 'is-on': showTerrain }" @click="toggleTerrain">
+          <button v-if="!terrainUnavailable" type="button" class="layer-btn" :class="{ 'is-on': showTerrain }" @click="toggleTerrain">
             <span class="reset-ico">▲</span>{{ showTerrain ? '隐藏地形' : '分层设色' }}
           </button>
           <transition-group name="chip" tag="div" class="chip-wrap">
@@ -149,7 +169,7 @@
         </div>
 
         <!-- 观赏视角切换器：独立于筛选栏，避免与非遗类别筛选混用 -->
-        <nav class="viewpoint-switcher" aria-label="观赏视角">
+        <nav v-if="!terrainUnavailable" class="viewpoint-switcher" aria-label="观赏视角">
           <span class="vs-caption">观赏视角</span>
           <button
             v-for="vp in viewpoints"
@@ -180,7 +200,11 @@
 
             <!-- 三维预览：有实景场景的条目内嵌 SuperSplat 查看器，其余按类别展示 CC0 器物转盘 -->
             <div v-if="pipSrc" class="poi-scene">
-              <iframe class="poi-scene-frame" :src="pipSrc" title="实景三维场景" allow="fullscreen" />
+              <SceneFrame class="poi-scene-frame" :src="pipSrc" title="三维场景预览" />
+              <p class="poi-intro">{{ selected.evidence.sceneNote }}</p>
+            </div>
+            <div v-else-if="selected.models?.length" class="poi-artifact poi-artifact-empty">
+              <span>{{ selected.id === 20 ? '区域文化背景模型，非祭祀仪式实景' : '场景预览请查看完整档案' }}</span>
             </div>
             <div v-else-if="artifact" class="poi-artifact">
               <ArtifactModel :src="artifact.src" />
@@ -199,11 +223,9 @@
           </div>
         </transition>
 
-        <div class="stage-legend" :class="{ 'is-hidden': isNarrow && selected }">
-          <span><i class="lg-dot gold"></i>国家级</span>
-          <span><i class="lg-dot green"></i>自治区级</span>
-          <span><i class="lg-dot bluegray"></i>市级</span>
-          <span class="lg-route"><i></i>丝路古道</span>
+        <div v-if="!terrainUnavailable" class="stage-legend" :class="{ 'is-hidden': isNarrow && selected }">
+          <span v-for="name in displayLevels" :key="name"><i class="lg-dot" :style="{ background: levelColor(name) }"></i>{{ name }}</span>
+          <span class="lg-route"><i></i>古道示意</span>
         </div>
       </div>
 
@@ -216,20 +238,21 @@
       >
         <button type="button" class="panel-close" aria-label="关闭图表与榜单面板" @click="closeMobilePanel">×</button>
         <div class="chart-card flex-card">
-          <h2 class="chart-title"><i class="bar"></i>五地市项目数量</h2>
+          <h2 class="chart-title"><i class="bar"></i>五地市 · 本站 {{ stats.total }} 条样本</h2>
           <div ref="cityRef" class="chart-box"></div>
           <p class="sr-only">{{ citySummaryText }}</p>
         </div>
 
         <div class="chart-card flex-card">
-          <h2 class="chart-title"><i class="bar"></i>历史源流年代</h2>
+          <h2 class="chart-title"><i class="bar"></i>历史源流年代分布 · {{ scopedData.length }} 条</h2>
           <div ref="periodRef" class="chart-box"></div>
           <p class="sr-only">{{ periodSummaryText }}</p>
         </div>
 
         <div class="chart-card flex-card">
           <h2 class="chart-title"><i class="bar"></i>{{ listTitle }}</h2>
-          <ul class="top-list">
+          <p v-if="!cityItemList.length">暂无匹配样本，请调整筛选。</p>
+          <ul v-else class="top-list">
             <li
               v-for="(item, index) in cityItemList"
               :key="item.id"
@@ -252,14 +275,21 @@
         </div>
       </aside>
     </div>
+
+    <!-- ============ 卫星影像署名（CC BY 4.0 要求） ============ -->
+    <p class="screen-attribution">
+      <span class="attr-label">卫星影像</span>EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0
+      · <span class="attr-label">行政边界</span>© OpenStreetMap contributors（ODbL 1.0）
+    </p>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, watch, nextTick, onBeforeUnmount, onMounted, defineAsyncComponent } from 'vue'
+import SceneFrame from '@/components/SceneFrame.vue'
 import { useRouter, useRoute } from 'vue-router'
 import * as THREE from 'three'
-import * as echarts from 'echarts'
+import * as echarts from '@/utils/charts'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import outlineData from '@/assets/ningxia-outline.json'
 import citiesGeo from '@/assets/ningxia-cities.json'
@@ -286,7 +316,42 @@ const router = useRouter()
 const route = useRoute()
 
 const containerRef = ref(null)
-const terrainUnavailable = ref(false)
+const terrainUnavailable = ref('')
+const terrainLoading = ref(true)
+let disposed = false
+let terrainTimer
+let focusTimer
+function retryTerrain() {
+  window.location.reload()
+}
+function useStaticTerrain(reason) {
+  if (disposed || terrainUnavailable.value) return
+  terrainUnavailable.value = reason
+  clearTimeout(terrainTimer)
+  hoverCardName.value = ''
+  releaseTerrain()
+}
+
+// 静态卫星纹理采用与 build-ningxia-textures.mjs 相同的线性经纬度网格。
+// 描边独立于图片加载，即使纹理无法读取仍能显示轮廓和样本位置。
+const staticTerrain = computed(() => {
+  const geometry = outlineData.features[0].geometry
+  const rings = (geometry.type === 'MultiPolygon' ? geometry.coordinates : [geometry.coordinates]).map(poly => poly[0])
+  const points = rings.flat()
+  const lngs = points.map(p => p[0])
+  const lats = points.map(p => p[1])
+  const west = Math.min(...lngs), east = Math.max(...lngs)
+  const north = Math.max(...lats), south = Math.min(...lats)
+  const xy = ([lng, lat]) => ({
+    x: (lng - west) / (east - west) * 1230,
+    y: (north - lat) / (north - south) * 1898
+  })
+  return {
+    outline: rings.map(r => 'M' + r.map(xy).map(({ x, y }) => x + ',' + y).join('L') + 'Z').join(' '),
+    cities: citiesGeo.cities.map(c => ({ name: c.name, ...xy(c.center) })),
+    points: heritageData.map(item => ({ item, ...xy([item.lng, item.lat]) }))
+  }
+})
 const pieRef = ref(null)
 const cityRef = ref(null)
 const periodRef = ref(null)
@@ -294,7 +359,7 @@ const selected = ref(null)
 // 实景三维场景嵌入地址（与地图画中画/档案页同源：viewer-embed.html + 同名 settings 初始视角）
 const pipSrc = computed(() => {
   const m = selected.value?.models?.[0]
-  if (!m) return ''
+  if (!m || terrainUnavailable.value || selected.value.id === 20) return ''
   const params = new URLSearchParams({
     content: m.url,
     settings: m.url.replace(/\.sog$/i, '.settings.json'),
@@ -362,8 +427,12 @@ const scopedData = computed(() => {
   return list
 })
 
+const levelColors = { 国家级: '#ffc857', 自治区级: '#c2a878', 市级: '#9eb7c5', 待核实: '#e2d9ce' }
+const displayLevels = [...new Set(heritageData.map(item => item.level))]
+  .sort((a, b) => Object.keys(levelColors).indexOf(a) - Object.keys(levelColors).indexOf(b))
+const levelColor = name => levelColors[name] ?? levelColors.待核实
 const levelStats = computed(() =>
-  ['国家级', '自治区级', '市级']
+  displayLevels
     .map((name) => ({ name, value: scopedData.value.filter((d) => d.level === name).length }))
     .filter((d) => d.value > 0)
 )
@@ -374,7 +443,7 @@ const levelTotal = computed(() => levelStats.value.reduce((s, d) => s + d.value,
 const categorySummaryText = computed(() => {
   const rows = categories
     .slice(1)
-    .map((c) => ({ name: c, value: heritageData.filter((d) => d.category === c).length }))
+    .map((c) => ({ name: c, value: scopedData.value.filter((d) => d.category === c).length }))
     .filter((d) => d.value > 0)
   return `项目类别分布：${rows.map((d) => `${d.name} ${d.value} 项`).join('，')}。`
 })
@@ -389,22 +458,18 @@ const citySummaryText = computed(() => {
 const periodSummaryText = computed(() => {
   const rows = periods
     .slice(1)
-    .map((p) => ({ name: p, value: heritageData.filter((d) => d.period === p).length }))
+    .map((p) => ({ name: p, value: scopedData.value.filter((d) => d.period === p).length }))
     .filter((d) => d.value > 0)
   return `历史源流年代：${rows.map((d) => `${d.name} ${d.value} 项`).join('，')}。`
 })
 
-// 右栏名录：默认国家级；选中地市或古道时展示对应范围的全部项目
-const listTitle = computed(() => {
-  if (uiState.route) return `${uiState.route} · 沿线非遗`
-  if (uiState.city) return `${uiState.city.replace('市', '')} · 项目名录`
-  return '国家级项目名录'
-})
-const cityItemList = computed(() =>
-  uiState.city || uiState.route
-    ? scopedData.value
-    : heritageData.filter((d) => d.level === '国家级')
-)
+// 静态和三维模式共用全部样本入口，避免仅能用鼠标访问部分点位。
+const cityItemList = computed(() => scopedData.value.filter(item =>
+  (!uiState.level || item.level === uiState.level) &&
+  (!uiState.period || item.period === uiState.period) &&
+  (!uiState.category || item.category === uiState.category)
+))
+const listTitle = computed(() => `${uiState.route || uiState.city || '本站选录'} · ${cityItemList.value.length} 条`)
 
 // 悬停地级市的悬浮信息卡内容
 const hoverCardData = computed(() => {
@@ -419,7 +484,7 @@ const hoverCardData = computed(() => {
   return {
     name: hoverCardName.value,
     total: items.length,
-    levels: ['国家级', '自治区级', '市级']
+    levels: displayLevels
       .map((name) => ({ name, value: items.filter((d) => d.level === name).length }))
       .filter((d) => d.value > 0),
     topCat: topCat ? topCat[0] : '—',
@@ -680,24 +745,22 @@ onMounted(() => {
   initCharts()
   startClock()
 
-  resizeHandler = () => {
-    if (renderer) {
-      const w = container.clientWidth
-      const h = container.clientHeight
-      camera.aspect = w / h
-      camera.updateProjectionMatrix()
-      renderer.setSize(w, h)
-    }
-    charts.forEach((chart) => chart.resize())
-  }
-  window.addEventListener('resize', resizeHandler)
-
+  // 图表与抽屉在 WebGL 不可用时仍响应窗口变化。
+  window.addEventListener('resize', resizePanels)
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true })
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
+    if (!context) {
+      useStaticTerrain('当前环境无法启动 WebGL 2')
+      return
+    }
+    renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true })
   } catch {
-    terrainUnavailable.value = true
+    useStaticTerrain('当前环境无法启动 WebGL 2')
     return
   }
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost)
+  terrainTimer = setTimeout(() => useStaticTerrain('三维地形载入超时'), 45000)
 
   scene = new THREE.Scene()
   scene.background = new THREE.Color('#1d1510')
@@ -1016,22 +1079,28 @@ onMounted(() => {
 
   const loader = new THREE.TextureLoader()
   const loadTex = (url, srgb = false) =>
-    new Promise((resolve) => {
+    new Promise((resolve, reject) => {
       loader.load(url, (tex) => {
+        if (disposed || terrainUnavailable.value) {
+          tex.dispose()
+          reject()
+          return
+        }
         if (srgb) tex.colorSpace = THREE.SRGBColorSpace
         tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
         textures.push(tex)
         resolve(tex)
-      })
+      }, undefined, reject)
     })
 
   Promise.all([loadTex(satUrl, true), loadTex(dispUrl), loadTex(normalUrl), loadTex(hillshadeUrl)]).then(
     ([satTex, dispTex, normTex, hsTex]) => {
+      if (disposed || terrainUnavailable.value) return
       terrainMaterial.map = satTex
       terrainMaterial.displacementMap = dispTex
       terrainMaterial.normalMap = normTex
       // 晕渲加载完成后再启用，避免首帧采样空纹理
-      // 灰度晕渲按单通道上传：显存约为 RGBA 的 1/4（1228×1898 含 mipmap 约 3.1MB）
+      // 灰度晕渲按单通道上传：显存约为 RGBA 的 1/4（1230×1898 含 mipmap 约 3.1MB）
       hsTex.format = THREE.RedFormat
       hillshadeUniforms.uHillshade.value = hsTex
       hillshadeUniforms.uHillshadeStrength.value = 1
@@ -1140,8 +1209,10 @@ onMounted(() => {
       tintMesh.visible = false
       terrainTintMesh = tintMesh
       scene.add(tintMesh)
+      terrainLoading.value = false
+      clearTimeout(terrainTimer)
     }
-  )
+  ).catch(() => useStaticTerrain('三维纹理载入失败'))
 
   const terrainMesh = new THREE.Mesh(terrainGeometry, terrainMaterial)
   terrainMesh.position.set(centerX, 0, centerZ)
@@ -1363,13 +1434,16 @@ onMounted(() => {
 
   // ---- 点位 + 飞线 ----
   const loadDispSampler = () =>
-    new Promise((resolve) => {
+    new Promise((resolve, reject) => {
       const img = new Image()
+      img.onerror = reject
       img.onload = () => {
+        if (disposed || terrainUnavailable.value) return
         const c = document.createElement('canvas')
         c.width = img.width
         c.height = img.height
         const ctx = c.getContext('2d', { willReadFrequently: true })
+        if (!ctx) return reject()
         ctx.drawImage(img, 0, 0)
         resolve((lng, lat) => {
           // 与地形网格采样保持一致：几何 UV 的 v 分量与纬度线性对应（v=0 南极、v=1 北极），
@@ -1387,6 +1461,7 @@ onMounted(() => {
 
   const DISP_SCALE = 4
   loadDispSampler().then((sampleGround) => {
+    if (disposed || terrainUnavailable.value) return
     // 供相机注视点高程化复用：与地形位移完全同一套采样与换算，数据未就绪时为 null
     groundSamplerWorld = (lng, lat) => sampleGround(lng, lat) * DISP_SCALE
     arcMaterial = new THREE.ShaderMaterial({
@@ -1424,7 +1499,7 @@ onMounted(() => {
       const groundY = sampleGround(item.lng, item.lat) * DISP_SCALE
       // POI 颜色层级：国家级=鎏金，自治区级=砂黄，市级=暖灰（与图例一致）
       const color = new THREE.Color(
-        item.level === '国家级' ? '#ffc857' : item.level === '自治区级' ? '#c2a878' : '#8c7b63'
+        levelColor(item.level)
       )
 
       const group = new THREE.Group()
@@ -1460,6 +1535,7 @@ onMounted(() => {
       hit.position.y = 1.0
       hit.userData.item = item
       hitMeshes.push(hit)
+      marker.resources = [beam.geometry, head.geometry, ring.geometry, hit.geometry, hit.material]
 
       group.add(beam, head, ring, hit)
       group.position.set(wx, groundY + 0.08, wz)
@@ -1774,7 +1850,7 @@ onMounted(() => {
         pos.needsUpdate = true
       }
     })
-  })
+  }).catch(() => useStaticTerrain('地形与点位载入失败'))
 
   // ---- 拾取 ----
   const setPointer = (e) => {
@@ -2054,7 +2130,7 @@ onMounted(() => {
   // 尺寸同步：只在布局稳定后读取容器尺寸，避免 resize 事件早于 flex/媒体查询重排时读到上一帧尺寸
   const syncRendererSize = () => {
     resizeFrame = 0
-    if (!renderer || !camera || !container) return
+    if (disposed || terrainUnavailable.value || !renderer || !camera || !container) return
     const w = container.clientWidth
     const h = container.clientHeight
     if (!w || !h) return
@@ -2096,9 +2172,6 @@ onMounted(() => {
     containerResizeObserver.observe(container)
   }
   syncRendererSize()
-
-  initCharts()
-  startClock()
 })
 
 // ================= 联动：地图 ↔ 图表 =================
@@ -2126,7 +2199,7 @@ function groundWorldAt(x, z) {
 }
 
 function flyCamera(toPos, toTarget, duration = 1.3) {
-  if (!camera) return
+  if (!camera || terrainUnavailable.value || disposed) return
   if (reduceMotion) {
     camera.position.copy(toPos)
     controls.target.copy(toTarget)
@@ -2242,7 +2315,7 @@ onMounted(() => {
   const itemId = route.query.id
   if (city) {
     uiState.city = city
-    setTimeout(() => focusCity(city), 300)
+    focusTimer = setTimeout(() => focusCity(city), 300)
   }
   if (routeName) uiState.route = routeName
   // 深链 ?id= 直接打开该项目的下钻卡片
@@ -2489,7 +2562,7 @@ function initCharts() {
   // 类别环形
   const catData = categories
     .slice(1)
-    .map((c) => ({ name: c, value: heritageData.filter((d) => d.category === c).length }))
+    .map((c) => ({ name: c, value: scopedData.value.filter((d) => d.category === c).length }))
     .filter((d) => d.value > 0)
 
   // 类别色板改为品牌色系（鎏金/琥珀/赭石 + 低饱和对比色），去掉青蓝
@@ -2572,7 +2645,7 @@ function initCharts() {
   // 年代横向条
   const periodCounts = periods
     .slice(1)
-    .map((p) => ({ name: p, value: heritageData.filter((d) => d.period === p).length }))
+    .map((p) => ({ name: p, value: scopedData.value.filter((d) => d.period === p).length }))
     .filter((d) => d.value > 0)
 
   const periodChart = echarts.init(periodRef.value)
@@ -2585,7 +2658,7 @@ function initCharts() {
       splitLine: { lineStyle: { color: SPLIT } }
     },
     yAxis: {
-      type: 'category', data: periodCounts.map((d) => d.name),
+      type: 'category', inverse: true, data: periodCounts.map((d) => d.name),
       axisLine: { lineStyle: { color: 'rgba(255,248,231,0.2)' } },
       axisLabel: { color: AXIS, fontSize: 10 }, axisTick: { show: false }
     },
@@ -2619,15 +2692,35 @@ function startClock() {
   clockTimer = setInterval(update, 1000)
 }
 
+function resizePanels() {
+  isNarrow.value = window.innerWidth <= 1024
+  if (!isNarrow.value || selected.value) mobilePanel.value = 0
+  charts.forEach(c => c.resize())
+}
+function onContextLost() {
+  useStaticTerrain('三维图形上下文已丢失')
+}
 onBeforeUnmount(() => {
-  cancelAnimationFrame(animationId)
-  if (resizeFrame) cancelAnimationFrame(resizeFrame)
+  disposed = true
+  clearTimeout(terrainTimer)
+  clearTimeout(focusTimer)
+  window.removeEventListener('resize', resizePanels)
+  charts.forEach(c => c.dispose())
+  clearInterval(clockTimer)
+  if (!terrainUnavailable.value) releaseTerrain()
+
   motionQuery?.removeEventListener('change', onMotionPreferenceChange)
   document.removeEventListener('keydown', onScreenKeydown)
+})
+
+function releaseTerrain() {
+  if (resizeFrame) cancelAnimationFrame(resizeFrame)
+  cancelAnimationFrame(animationId)
   containerResizeObserver?.disconnect()
   containerResizeObserver = null
   if (resizeHandler) window.removeEventListener('resize', resizeHandler)
   if (renderer) {
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
     onDownHandler && renderer.domElement.removeEventListener('pointerdown', onDownHandler)
     onClickHandler && renderer.domElement.removeEventListener('click', onClickHandler)
     onMoveHandler && renderer.domElement.removeEventListener('pointermove', onMoveHandler)
@@ -2660,6 +2753,7 @@ onBeforeUnmount(() => {
     r.labelMat.dispose()
   })
   markerEntries.forEach((m) => {
+    m.resources?.forEach(resource => resource.dispose())
     m.beamMat.dispose()
     m.headMat.dispose()
     m.ringMat.dispose()
@@ -2675,13 +2769,11 @@ onBeforeUnmount(() => {
   baseMaterial?.dispose()
   neighborDisposables.forEach((d) => d.dispose())
   textures.forEach((t) => t.dispose())
-  charts.forEach((c) => c.dispose())
-  if (clockTimer) clearInterval(clockTimer)
   renderer?.dispose()
   if (renderer?.domElement?.parentNode) {
     renderer.domElement.parentNode.removeChild(renderer.domElement)
   }
-})
+}
 </script>
 
 <style lang="scss" scoped>
@@ -2891,18 +2983,45 @@ onBeforeUnmount(() => {
 .canvas-container { position: absolute; inset: 0; }
 
 .terrain-fallback {
-  position: relative;
+  position: absolute;
+  inset: 0;
   z-index: 4;
   display: grid;
+  grid-template-rows: auto minmax(120px, 1fr) auto auto;
   justify-items: center;
-  align-content: center;
-  min-height: 100%;
-  padding: 24px;
+  overflow-y: auto;
+  gap: 12px;
+  padding: 24px 10px;
   text-align: center;
   color: var(--screen-cream);
+  background: radial-gradient(ellipse at center, #433121, #1d1510 74%);
 
-  p { max-width: 32ch; margin: 12px 0 20px; }
+  &.filtered { padding-top: 100px; }
+  h2 { color: var(--screen-gold); font: 600 19px var(--font-display); letter-spacing: 2px; }
+  p { margin: 6px 0 0; font-size: 13px; color: #d7c5a6; }
   a { text-decoration: none; }
+}
+.fallback-map { width: 100%; height: 100%; }
+.fallback-key, .fallback-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; }
+}
+.terrain-loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #24170ece;
+  color: var(--screen-cream);
+  white-space: nowrap;
+  z-index: 4;
 }
 
 /* ---- 统计网格 ---- */
@@ -2951,7 +3070,7 @@ onBeforeUnmount(() => {
   text-shadow: 0 0 18px rgba(255, 200, 87, 0.45);
 }
 
-.stat-label { font-size: 11px; color: rgba(245, 230, 200, 0.55); letter-spacing: 1px; }
+.stat-label { font-size: 12px; color: rgba(245, 230, 200, 0.8); letter-spacing: 1px; }
 
 /* ---- 图表卡 ---- */
 .chart-card {
@@ -3060,7 +3179,7 @@ onBeforeUnmount(() => {
 .top-name { flex: 1; color: rgba(255, 248, 231, 0.85); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top-city {
   flex: none;
-  color: rgba(255, 248, 231, 0.45);
+  color: rgba(255, 248, 231, 0.74);
 
   &.lv-国家级 { color: var(--screen-gold); }
   &.lv-自治区级 { color: var(--screen-sand); }
@@ -3210,7 +3329,9 @@ onBeforeUnmount(() => {
   bottom: 16px;
   z-index: 6;
   display: flex;
-  gap: 18px;
+  max-width: calc(100% - 36px);
+  flex-wrap: wrap;
+  gap: 12px;
   padding: 7px 14px;
   border: 1px solid rgba(255, 248, 231, 0.1);
   border-radius: var(--radius-full);
@@ -3220,9 +3341,6 @@ onBeforeUnmount(() => {
   color: rgba(255, 248, 231, 0.8);
 
   .lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
-  .lg-dot.gold { background: var(--screen-gold); box-shadow: 0 0 7px var(--screen-gold); }
-  .lg-dot.green { background: var(--screen-sand); box-shadow: 0 0 7px var(--screen-sand); }
-  .lg-dot.bluegray { background: var(--screen-muted); box-shadow: 0 0 7px var(--screen-muted); }
 
   .lg-route {
     display: inline-flex;
@@ -3244,8 +3362,10 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 20px;
   right: 20px;
-  z-index: 5;
   width: 300px;
+  z-index: 8;
+  max-height: calc(100% - 40px);
+  overflow-y: auto;
   max-width: calc(100% - 40px);
   padding: 20px;
   border: 1px solid rgba(212, 160, 23, 0.3);
@@ -3374,6 +3494,27 @@ onBeforeUnmount(() => {
   outline-offset: -4px;
 }
 
+/* ---- 卫星影像署名（CC BY 4.0）：贴底独立一行，长 URL 可换行，不产生横向溢出 ---- */
+.screen-attribution {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin: 0;
+  padding: 5px 16px 6px;
+  border-top: 1px solid rgba(212, 160, 23, 0.14);
+  background: rgba(21, 14, 10, 0.72);
+  font-size: 11px;
+  line-height: 1.5;
+  color: rgba(255, 248, 231, 0.62);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+
+  .attr-label {
+    margin-right: 6px;
+    color: rgba(255, 248, 231, 0.45);
+  }
+}
+
 /* ============ 响应式 ============ */
 @media (max-width: 1180px) {
   .panel { width: 260px; }
@@ -3489,7 +3630,7 @@ onBeforeUnmount(() => {
   .poi-card { top: auto; right: 12px; bottom: 12px; left: 12px; width: auto; max-height: calc(100% - 24px); }
 
   // 图例：收紧内边距与条目间距，避免在 390 宽度下几乎占满整行
-  .stage-legend { left: 10px; bottom: 10px; gap: 10px; padding: 6px 10px; font-size: 11px; }
+  .stage-legend { left: 10px; bottom: 10px; max-width: calc(100% - 20px); gap: 4px 9px; padding: 6px 10px; font-size: 11px; border-radius: 10px; }
   .stage-legend .lg-route i { width: 14px; }
 
   // 筛选栏：缩小按钮内边距与间距，chip 换行后仍保持两行以内的高度
@@ -3508,7 +3649,7 @@ onBeforeUnmount(() => {
   .viewpoint-switcher {
     top: auto;
     right: 10px;
-    bottom: 52px;
+    bottom: 72px;
     left: 10px;
     flex-direction: row;
     align-items: center;
@@ -3538,5 +3679,8 @@ onBeforeUnmount(() => {
       }
     }
   }
+}
+@media (max-width: 370px) {
+  .brand-prefix, .viewpoint-switcher .vs-caption { display: none; }
 }
 </style>

@@ -1,0 +1,302 @@
+[
+  {
+    "id": 1,
+    "county": "兴庆区",
+    "adcode": 640104,
+    "lng": 106.27,
+    "lat": 38.45,
+    "hit": "兴庆区",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.4798248,
+      38.4759985
+    ],
+    "source": "https://www.openstreetmap.org/relation/3307202"
+  },
+  {
+    "id": 2,
+    "county": "利通区",
+    "adcode": 640302,
+    "lng": 106.18,
+    "lat": 37.99,
+    "hit": "利通区",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.199044,
+      37.766725
+    ],
+    "source": "https://www.openstreetmap.org/relation/4563635"
+  },
+  {
+    "id": 3,
+    "county": "沙坡头区",
+    "adcode": 640502,
+    "lng": 105.19,
+    "lat": 37.5,
+    "hit": "沙坡头区",
+    "match": true,
+    "stable": true,
+    "center": [
+      105.167116,
+      37.329987
+    ],
+    "source": "https://www.openstreetmap.org/relation/2793620"
+  },
+  {
+    "id": 4,
+    "county": "兴庆区",
+    "adcode": 640104,
+    "lng": 106.27,
+    "lat": 38.47,
+    "hit": "兴庆区",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.4798248,
+      38.4759985
+    ],
+    "source": "https://www.openstreetmap.org/relation/3307202"
+  },
+  {
+    "id": 5,
+    "county": "原州区",
+    "adcode": 640402,
+    "lng": 106.28,
+    "lat": 36.02,
+    "hit": "原州区",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.242475,
+      36.175198
+    ],
+    "source": "https://www.openstreetmap.org/relation/2793582"
+  },
+  {
+    "id": 6,
+    "county": "盐池县",
+    "adcode": 640323,
+    "lng": 107.4,
+    "lat": 37.78,
+    "hit": "盐池县",
+    "match": true,
+    "stable": true,
+    "center": [
+      107.0518858,
+      37.6215334
+    ],
+    "source": "https://www.openstreetmap.org/relation/3924669"
+  },
+  {
+    "id": 7,
+    "county": "同心县",
+    "adcode": 640324,
+    "lng": 105.92,
+    "lat": 36.97,
+    "hit": "同心县",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.2817355,
+      36.9630626
+    ],
+    "source": "https://www.openstreetmap.org/relation/4562843"
+  },
+  {
+    "id": 8,
+    "county": "大武口区",
+    "adcode": 640202,
+    "lng": 106.38,
+    "lat": 39.03,
+    "hit": "大武口区",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.3630325,
+      39.0186857
+    ],
+    "source": "https://www.openstreetmap.org/relation/3307095"
+  },
+  {
+    "id": 9,
+    "county": "隆德县",
+    "adcode": 640423,
+    "lng": 106.12,
+    "lat": 35.61,
+    "hit": "隆德县",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.063258,
+      35.58665
+    ],
+    "source": "https://www.openstreetmap.org/relation/2700341"
+  },
+  {
+    "id": 10,
+    "county": "同心县",
+    "adcode": 640324,
+    "lng": 105.92,
+    "lat": 36.97,
+    "hit": "同心县",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.2817355,
+      36.9630626
+    ],
+    "source": "https://www.openstreetmap.org/relation/4562843"
+  },
+  {
+    "id": 11,
+    "county": "中宁县",
+    "adcode": 640521,
+    "lng": 105.68,
+    "lat": 37.48,
+    "hit": "中宁县",
+    "match": true,
+    "stable": true,
+    "center": [
+      105.6424745,
+      37.3457259
+    ],
+    "source": "https://www.openstreetmap.org/relation/2793621"
+  },
+  {
+    "id": 12,
+    "county": "泾源县",
+    "adcode": 640424,
+    "lng": 106.34,
+    "lat": 35.51,
+    "hit": "泾源县",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.3667279,
+      35.4358313
+    ],
+    "source": "https://www.openstreetmap.org/relation/2700340"
+  },
+  {
+    "id": 13,
+    "county": "永宁县",
+    "adcode": 640121,
+    "lng": 106.25,
+    "lat": 38.27,
+    "hit": "永宁县",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.085501,
+      38.2755707
+    ],
+    "source": "https://www.openstreetmap.org/relation/3307204"
+  },
+  {
+    "id": 14,
+    "county": "彭阳县",
+    "adcode": 640425,
+    "lng": 106.65,
+    "lat": 35.85,
+    "hit": "彭阳县",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.6728807,
+      35.9595007
+    ],
+    "source": "https://www.openstreetmap.org/relation/2793580"
+  },
+  {
+    "id": 15,
+    "county": "海原县",
+    "adcode": 640522,
+    "lng": 105.65,
+    "lat": 36.56,
+    "hit": "海原县",
+    "match": true,
+    "stable": true,
+    "center": [
+      105.8441415,
+      36.5535729
+    ],
+    "source": "https://www.openstreetmap.org/relation/2793619"
+  },
+  {
+    "id": 16,
+    "county": "灵武市",
+    "adcode": 640181,
+    "lng": 106.35,
+    "lat": 38.09,
+    "hit": "灵武市",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.5454074,
+      37.972352
+    ],
+    "source": "https://www.openstreetmap.org/relation/3307201"
+  },
+  {
+    "id": 17,
+    "county": "西夏区",
+    "adcode": 640105,
+    "lng": 106.13,
+    "lat": 38.5,
+    "hit": "西夏区",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.017496,
+      38.5566012
+    ],
+    "source": "https://www.openstreetmap.org/relation/3307203"
+  },
+  {
+    "id": 18,
+    "county": "平罗县",
+    "adcode": 640221,
+    "lng": 106.54,
+    "lat": 38.91,
+    "hit": "平罗县",
+    "match": true,
+    "stable": true,
+    "center": [
+      106.5323459,
+      38.8401757
+    ],
+    "source": "https://www.openstreetmap.org/relation/3307097"
+  },
+  {
+    "id": 19,
+    "county": "西吉县",
+    "adcode": 640422,
+    "lng": 105.72,
+    "lat": 35.98,
+    "hit": "西吉县",
+    "match": true,
+    "stable": true,
+    "center": [
+      105.7417568,
+      35.9652832
+    ],
+    "source": "https://www.openstreetmap.org/relation/2793581"
+  },
+  {
+    "id": 20,
+    "county": "青铜峡市",
+    "adcode": 640381,
+    "lng": 105.99,
+    "lat": 37.93,
+    "hit": "青铜峡市",
+    "match": true,
+    "stable": true,
+    "center": [
+      105.965014,
+      37.943444
+    ],
+    "source": "https://www.openstreetmap.org/relation/4429427"
+  }
+]

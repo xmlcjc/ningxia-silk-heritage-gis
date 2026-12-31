@@ -4,14 +4,15 @@
 export const dataSources = [
   {
     id: 'nx-gov-2026-436',
-    title: '政协提案第436号办理情况',
+    title: '关于加快我区乡村文旅融合推进乡村文化产业振兴的提案（第436号）办理情况',
     publisher: '宁夏回族自治区人民政府门户网站（主办：自治区文化和旅游厅）',
     documentNumber: null,
     documentDate: null,
     publishedAt: '2026-01-04',
     url: 'https://www.nx.gov.cn/hdjl/zxta/202601/t20260104_5125707.html',
     scope: '全区非遗资源与代表性项目统计（政协提案办理情况）',
-    notes: '页面于 2026-01-04 发布，办理情况落款为 2025 年 8 月；所列数字与 2024 年答复一致，不应标注为 2026 年新统计结果。'
+    notes: '页面于 2026-01-04 发布，办理情况落款为 2025 年 8 月；所列数字与 2024 年答复一致，不应标注为 2026 年新统计结果。',
+    reuse: 'official-citable'
   },
   {
     id: 'nx-wlt-2024-418',
@@ -22,7 +23,8 @@ export const dataSources = [
     publishedAt: '2024-08-29',
     url: 'https://whhlyt.nx.gov.cn/zwgk/fdzdgknr/rdjyzxtabl/202409/t20240919_4664349.html',
     scope: '全区非遗资源、代表性项目与代表性传承人统计',
-    notes: '原文使用“截止目前”表述，未给出明确的统计截止日期。'
+    notes: '原文使用“截止目前”表述，未给出明确的统计截止日期。',
+    reuse: 'official-citable'
   },
   {
     id: 'nx-gov-2024-16',
@@ -33,7 +35,8 @@ export const dataSources = [
     publishedAt: '2024-04-28',
     url: 'https://www.nx.gov.cn/zwgk/qzfwj/202404/t20240428_4524819.html',
     scope: '第七批自治区级代表性项目名录及扩展项目名录',
-    notes: '通知同时公布新增代表性项目名录与扩展项目名录，二者类型不同，均不可与累计数相加。'
+    notes: '通知同时公布新增代表性项目名录与扩展项目名录，二者类型不同，均不可与累计数相加。',
+    reuse: 'official-citable'
   }
 ]
 

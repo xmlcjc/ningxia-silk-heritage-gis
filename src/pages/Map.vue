@@ -13,7 +13,7 @@
             <span class="badge-text">GIS 时空可视化平台</span>
           </div>
           <h1 class="hero-title">丝路非遗 GIS 地图</h1>
-          <p class="hero-subtitle">探索宁夏丝路非遗的空间分布格局与历史演变脉络</p>
+          <p class="hero-subtitle">探索宁夏丝路非遗的空间分布格局与历史演变脉络 · 本站 {{ heritageData.length }} 条选录样本，点位和古道走向仅作示意</p>
         </div>
         <div class="hero-stats" data-reveal-stagger>
           <div class="hero-stat-item">
@@ -40,6 +40,7 @@
         <!-- 左侧面板：搜索 / 筛选 / 图层 / 时期，均沿用现有业务状态 -->
         <aside
           class="map-sidebar card-silk"
+          :inert="!sidePanelVisible"
           :class="{ 'is-collapsed': sidebarCollapsed, 'is-open': sidebarOpen }"
           aria-label="地图筛选与图层面板"
         >
@@ -148,7 +149,7 @@
                       clearable
                       class="custom-select"
                     >
-                      <el-option v-for="l in levels.slice(1)" :key="l" :label="l" :value="l" />
+                      <el-option v-for="l in availableLevels" :key="l" :label="l" :value="l" />
                     </el-select>
                   </div>
 
@@ -199,7 +200,7 @@
           <section class="panel-section" :class="{ 'is-open': openSections.timeline }">
             <button class="panel-section-head" :aria-expanded="openSections.timeline" @click="toggleSection('timeline')">
               <Icon class="icon" icon="gis:map-time" width="16" height="16" />
-              <span class="panel-section-title">时期演变</span>
+              <span class="panel-section-title">时期分布</span>
               <span class="section-state">{{ currentPeriod }}<template v-if="timePeriodEnabled"> · 筛选中</template></span>
               <span class="section-chevron">▾</span>
             </button>
@@ -216,7 +217,7 @@
                     <span class="time-switch"><span class="time-switch-knob"></span></span>
                     时间轴筛选
                   </button>
-                  <button class="play-btn" :title="playing ? '暂停' : '播放演变'" :aria-label="playing ? '暂停演变回放' : '播放演变回放'" :aria-pressed="playing" @click="togglePlay">
+                  <button class="play-btn" :title="playing ? '暂停' : '按时期播放'" :aria-label="playing ? '暂停时期回放' : '按时期播放回放'" :aria-pressed="playing" @click="togglePlay">
                     <svg v-if="playing" viewBox="0 0 24 24" width="13" height="13" fill="currentColor">
                       <rect x="4" y="3" width="5.5" height="18" rx="1"/>
                       <rect x="14.5" y="3" width="5.5" height="18" rx="1"/>
@@ -235,7 +236,7 @@
                     max="4"
                     step="1"
                     class="timeline-slider"
-                    :aria-label="'时期演变：' + currentPeriod"
+                    :aria-label="'时期分布：' + currentPeriod"
                     @input="onTimeInput"
                   />
                   <div class="timeline-marks">
@@ -262,7 +263,7 @@
         <!-- 地图主区域 -->
         <div class="map-main">
           <!-- 移动端：筛选与图层面板入口（桌面端隐藏） -->
-          <button class="sidebar-mobile-toggle" v-show="!listOpen" @click="sidebarOpen = true" aria-label="打开筛选与图层面板">
+          <button class="sidebar-mobile-toggle" v-show="!listOpen && !nearbyItems.length" @click="sidebarOpen = true" aria-label="打开筛选与图层面板">
             <Icon icon="gis:layers-poi" width="16" height="16" />
             <span>图层 / 筛选</span>
             <span class="toggle-badge">{{ filteredData.length }}</span>
@@ -270,7 +271,7 @@
           <!-- 打印专用抬头：屏幕端隐藏，打印输出时提供标题与数据来源说明 -->
           <div class="print-only print-header" aria-hidden="true">
             <h1>宁夏丝路非遗地理志 · 丝路非遗 GIS 地图</h1>
-            <p>数据来源：宁夏丝路非遗地理志项目（当前筛选 {{ filteredData.length }} 项非遗点位） · 底图：{{ baseSources[activeBase] }}<template v-if="layers.yellowRiver"> · 黄河：© OpenStreetMap contributors</template> · 制图日期：{{ printDate }}</p>
+            <p>数据来源：宁夏丝路非遗地理志项目（当前筛选 {{ filteredData.length }} 项非遗点位） · 底图：{{ baseSources[activeBase] }} · 行政边界：© OpenStreetMap contributors（ODbL 1.0）<template v-if="layers.yellowRiver"> · 黄河：© OpenStreetMap contributors</template> · 制图日期：{{ printDate }}</p>
           </div>
           <div class="map-view">
             <!-- Leaflet 真实地图容器（v-show 保持地图实例存活，切换列表视图后无需重建） -->
@@ -280,6 +281,27 @@
               class="leaflet-container"
               aria-label="宁夏非遗地理分布地图，可使用键盘缩放，或切换到列表视图浏览非遗项目"
             ></div>
+
+            <div v-if="tilesLoading && !listOpen" class="map-loadbar loading"></div>
+
+            <button v-show="!listOpen" class="list-toggle" aria-label="切换为列表视图" @click="toggleView">
+              <Icon icon="gis:grid" width="16" height="16" /> 列表
+            </button>
+
+            <div v-if="nearbyItems.length" class="picker-layer" @click.self="closePicker()">
+              <section class="marker-picker card-silk" ref="picker" role="dialog" aria-labelledby="pick-heading">
+                <header>
+                  <h3 id="pick-heading">{{ nearbyItems.length }} 个邻近项目</h3>
+                  <button type="button" aria-label="关闭项目选择" @click="closePicker()">×</button>
+                </header>
+                <button v-for="item in nearbyItems" :key="item.id" type="button"
+                        class="pick-item" :data-id="item.id" @click="pickMarker(item)">
+                  <img :src="item.thumbImage" alt="" width="40" height="40" />
+                  <span><strong>{{ item.name }}</strong><small>{{ item.county }} · {{ item.level }}</small></span>
+                  <span aria-hidden="true">→</span>
+                </button>
+              </section>
+            </div>
 
             <!-- 列表视图覆盖层 -->
             <transition name="slide-up">
@@ -301,6 +323,7 @@
                   </div>
                 </div>
                 <div class="list-items">
+                  <p v-if="!filteredData.length">暂无匹配项目。<button class="link-clear" @click="resetFilters">清除筛选</button></p>
                   <div
                     class="list-item"
                     v-for="item in filteredData"
@@ -346,12 +369,6 @@
                 <span>{{ toolbarCollapsedUI ? '▸' : '▾' }}</span> 工具
               </button>
               <div v-show="!toolbarCollapsedUI" class="toolbar-body">
-                <button class="toolbar-btn"
-                        :data-tip="viewMode === 'map' ? '切换为列表视图' : '切换为地图视图'"
-                        :aria-label="viewMode === 'map' ? '切换为列表视图' : '切换为地图视图'"
-                        @click="toggleView">
-                  <Icon class="toolbar-icon" :icon="viewMode === 'map' ? 'gis:grid' : 'gis:map'" />
-                </button>
                 <button class="toolbar-btn" data-tip="放大" aria-label="放大"
                         :disabled="!canZoomIn" @click="zoomIn">
                   <Icon class="toolbar-icon" icon="gis:zoom-in" />
@@ -373,6 +390,9 @@
                         @click="toggleSidebar">
                   <Icon class="toolbar-icon" icon="gis:layers" />
                 </button>
+                <button class="toolbar-btn" :aria-expanded="extraTools" aria-label="更多工具"
+                        data-tip="更多工具" @click="extraTools = !extraTools">•••</button>
+                <template v-if="extraTools">
                 <span class="toolbar-divider" aria-hidden="true"></span>
                 <button class="toolbar-btn" :class="{ active: measureActive }"
                         :data-tip="measureActive ? '结束测距' : '测量距离'"
@@ -390,6 +410,7 @@
                 <button class="toolbar-btn" data-tip="全屏地图" aria-label="全屏地图" @click="toggleFullscreen">
                   <Icon class="toolbar-icon" icon="gis:full-screen" />
                 </button>
+                </template>
               </div>
             </div>
 
@@ -402,26 +423,26 @@
 
             <!-- 底图自动降级提示：仅天地图失效切到高德时短暂出现 -->
             <transition name="hint-fade">
-              <div v-if="baseNotice" class="base-notice" role="status" aria-live="polite">
-                <Icon class="vam" icon="gis:map" width="14" height="14" /> {{ baseNotice }}
+              <div v-if="!listOpen && (baseNotice || tilesLoading)" class="base-notice" role="status" aria-live="polite">
+                <Icon class="vam" icon="gis:map" width="14" height="14" /> {{ baseNotice || '底图加载中…' }}
               </div>
             </transition>
 
             <!-- 古道聚焦信息卡 -->
             <transition name="card-slide">
-              <div v-if="focusedRoute" class="route-focus-card card-silk">
+              <div v-if="focusedRoute && !listOpen && !nearbyItems.length" class="route-focus-card card-silk">
                 <button class="route-card-close" @click="exitFocus" aria-label="关闭古道信息卡">×</button>
                 <div class="route-card-head">
                   <span class="route-card-line" :style="{ background: focusedRoute.color }"></span>
                   <div class="route-card-headtext">
                     <h3>{{ focusedRoute.name }}</h3>
-                    <span class="route-card-meta"><Icon class="vam" icon="gis:layer-road" width="14" height="14" /> 估算里程约 {{ focusedRouteLength }} 公里</span>
+                    <span class="route-card-meta"><Icon class="vam" icon="gis:layer-road" width="14" height="14" /> 示意线长约 {{ focusedRouteLength }} 公里</span>
                   </div>
                 </div>
                 <p class="route-card-desc">{{ focusedRoute.desc }}</p>
-                <p class="route-card-chartnote">下方数据图表已联动高亮该古道沿线非遗（再次点击古道取消）</p>
+                <p class="route-card-chartnote">项目组绘制的示意线，史料依据待核实。图表按站内标签高亮，空间邻近不能说明历史传播。</p>
                 <div class="route-card-items-title">
-                  沿线非遗 <em>{{ focusedRouteItems.length }}</em> 项
+                  当前关联样本 <em>{{ focusedRouteItems.length }}</em> 项
                 </div>
                 <div class="route-card-items">
                   <button
@@ -449,18 +470,24 @@
               <div v-show="!legendCollapsedUI" class="legend-body">
                 <div v-if="layers.heritage" class="legend-group">
                   <div class="legend-row">
+                    <span class="legend-slot"><strong class="cluster-count">2</strong></span> 邻近项目数
+                  </div>
+                  <div class="legend-row">
                     <span class="legend-slot"><span class="sample-marker national"><Icon icon="gis:flag-b" width="12" height="12" style="color:var(--level-national)" /></span></span> 国家级
                   </div>
                   <div class="legend-row">
                     <span class="legend-slot"><span class="sample-marker regional"><Icon icon="gis:poi" width="10" height="10" style="color:var(--level-regional)" /></span></span> 自治区级
                   </div>
-                  <div class="legend-row">
+                  <div v-if="availableLevels.includes('市级')" class="legend-row">
                     <span class="legend-slot"><span class="sample-marker municipal"><Icon icon="gis:poi" width="8" height="8" style="color:var(--level-municipal)" /></span></span> 市级
                   </div>
                 </div>
+                <div v-if="layers.heritage && availableLevels.includes('待核实')" class="legend-row">
+                  <span class="legend-slot"><span class="sample-marker pending">?</span></span> 待核实
+                </div>
                 <div v-if="layers.routes" class="legend-group">
                   <div v-for="r in silkRoadRoutes" :key="r.id" class="legend-row">
-                    <span class="legend-slot"><span class="sample-line" :style="{ background: routeColorOf(r) }"></span></span>{{ r.name }}
+                    <span class="legend-slot"><span class="sample-line" :style="{ background: routeColorOf(r) }"></span></span>{{ r.name }}（示意）
                   </div>
                 </div>
                 <div v-if="layers.yellowRiver" class="legend-group">
@@ -533,7 +560,7 @@
             <div class="detail-panel-head">
               <div class="detail-panel-headtext">
                 <span class="panel-eyebrow">非遗项目详情</span>
-                <span class="panel-coord">{{ selectedItem.lng }}, {{ selectedItem.lat }}</span>
+                <span class="panel-coord">示意点 {{ selectedItem.lng }}, {{ selectedItem.lat }}</span>
               </div>
               <button class="detail-panel-close" @click="closeDetailPanel" aria-label="关闭详情面板">×</button>
             </div>
@@ -564,15 +591,15 @@
                     <dt>所在区县</dt>
                     <dd>{{ selectedItem.city }} · {{ selectedItem.county }}</dd>
                   </div>
-                  <div>
+                  <div v-if="selectedItem.inheritor">
                     <dt>传承人</dt>
                     <dd>{{ selectedItem.inheritor }}</dd>
                   </div>
                   <div>
                     <dt>关联丝路</dt>
-                    <dd>{{ selectedItem.routeRelation }}</dd>
+                    <dd>{{ selectedItem.routeRelation }}（示意）</dd>
                   </div>
-                  <div>
+                  <div v-if="selectedItem.protectionStatus && selectedItem.protectionStatus !== '待核实'">
                     <dt>保护现状</dt>
                     <dd>{{ selectedItem.protectionStatus }}</dd>
                   </div>
@@ -599,6 +626,7 @@
               <h2 class="section-title">数据洞察</h2>
               <span class="deco-line"></span>
             </div>
+            <p class="sample-note">本站 {{ heritageData.length }} 条选录样本，当前筛选 {{ filteredData.length }} 条。年代按历史源流标签分组，不能据此推断历年变化或全区总量。</p>
           </div>
           
           <div class="charts-grid" data-reveal-stagger>
@@ -618,9 +646,9 @@
             
             <div class="chart-card card-silk">
               <div class="chart-header">
-                <h3>历史时期演变</h3>
+                <h3>非遗历史时期与源流分布</h3>
               </div>
-              <div ref="lineChartRef" class="chart-container line-chart"></div>
+              <div ref="periodChartRef" class="chart-container period-chart"></div>
             </div>
           </div>
 
@@ -635,9 +663,10 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
-import gisIconData from '@iconify-json/gis/icons.json'
+import gisIconData from 'virtual:gis-icons'
 import L from 'leaflet'
-import * as echarts from 'echarts'
+import { groupMapMarkers } from '../utils/groupMapMarkers'
+import * as echarts from '@/utils/charts'
 import { heritageData, categories, cities, periods, levels, silkRoadRoutes } from '../data/heritageData'
 import ningxiaCitiesGeo from '../data/ningxia-cities.geo.json'
 import { wgs84ToGcj02, gcj02ToWgs84, transformGeoJson } from '../utils/coordTransform'
@@ -656,7 +685,7 @@ const router = useRouter()
 const route = useRoute()
 const pieChartRef = ref(null)
 const barChartRef = ref(null)
-const lineChartRef = ref(null)
+const periodChartRef = ref(null)
 
 // Leaflet 地图实例与图层组
 let leafletMap = null
@@ -688,19 +717,20 @@ const detailBounds = [[34.3071438563, 103.359375], [40.4469470596, 108.984375]]
 // 纬度分界取 Web Mercator 图幅的像素中线。
 const detailCenter = [37.4399740523, 106.171875]
 const baseSources = {
-  standard: '天地图 / 高德地图',
-  imagery: 'EOX Sentinel-2 cloudless（2016）',
-  terrain: 'Mapzen Terrain Tiles / USGS'
+  standard: '天地图（© 天地图）· 高德地图（降级备用）',
+  imagery: 'EOX Sentinel-2 cloudless（2016，CC BY 4.0，本站已裁切分图）',
+  terrain: 'Mapzen Terrain Tiles / U.S. Geological Survey（SRTM 高程）'
 }
 
 // ECharts 实例引用（用于 dispose / setOption 更新）
 let pieChart = null
 let barChart = null
-let lineChart = null
+let periodChart = null
 let resizeHandler = null
 
 // 状态
 const searchKeyword = ref('')
+const availableLevels = levels.slice(1)
 const filters = ref({ city: '', category: '', period: '', level: '' })
 const layers = ref({ heritage: true, routes: true, yellowRiver: false, heatmap: false, choropleth: false })
 const viewMode = ref('map')
@@ -727,14 +757,19 @@ const activeCrs = ref('wgs84')               // 当前底图坐标系：wgs84（
 const isCompactViewport = window.innerWidth < 768
 const legendCollapsed = ref(window.innerWidth < 1280)   // 图例折叠（窄屏默认收起，避免遮挡地图）
 const toolbarCollapsed = ref(isCompactViewport)  // 工具栏折叠（手机端默认收起，点开使用）
-const baseCollapsed = ref(false)                 // 底图切换折叠（手动状态；首次进入保持展开）
-const mapPopupOpen = ref(false)              // 地图标记气泡（Leaflet popup）是否打开
+const baseCollapsed = ref(isCompactViewport)                 // 底图切换折叠（手动状态；首次进入保持展开）
+const nearbyItems = ref([])
+const picker = ref(null)
+let pickerSource = null
+const extraTools = ref(false)
 const focusedRoute = ref(null)               // 聚焦中的古道（古道信息卡是否打开）
 const mouseCoords = ref('')                  // 鼠标经纬度
+let initialState = null
+let urlSyncReady = false
 
 // 地图标记气泡、古道信息卡、非遗项目列表任一打开时，图例、工具栏与底图切换
 // 临时收起、把空间让给气泡/列表/古道卡片内容；右侧详情面板已是独立栏位，不参与折叠
-const overlayOpen = computed(() => mapPopupOpen.value || !!focusedRoute.value)
+const overlayOpen = computed(() => nearbyItems.value.length > 0 || !!focusedRoute.value)
 const listOpen = computed(() => viewMode.value === 'list')
 const legendCollapsedUI = computed(() => legendCollapsed.value || overlayOpen.value || listOpen.value)
 const toolbarCollapsedUI = computed(() => toolbarCollapsed.value || overlayOpen.value || listOpen.value)
@@ -742,7 +777,33 @@ const baseCollapsedUI = computed(() => baseCollapsed.value || overlayOpen.value 
 const playing = ref(false)                   // 时光回放中
 const measureActive = ref(false)             // 测距模式
 // 打印相关：瓦片加载状态（等待打印用）、打印等待中标志、制图日期
+// Leaflet 的地图 load 只在首次就绪时触发，须分别监听瓦片和静态影像的加载。
 const tilesLoading = ref(false)
+const pendingBaseLayers = new Set()
+const trackBaseLayer = layer => {
+  const start = () => {
+    pendingBaseLayers.add(layer)
+    tilesLoading.value = true
+  }
+  const finish = () => {
+    pendingBaseLayers.delete(layer)
+    tilesLoading.value = pendingBaseLayers.size > 0
+  }
+  if (layer instanceof L.ImageOverlay) {
+    layer.on('add', () => {
+      if (!layer.getElement()?.complete) start()
+      else if (!layer.getElement()?.naturalWidth) showBaseNotice('底图未载入，请切换底图')
+    })
+    layer.on('error', () => {
+      if (pendingBaseLayers.has(layer)) showBaseNotice('底图未载入，请切换底图')
+      finish()
+    })
+  } else {
+    layer.on('loading', start)
+  }
+  layer.on('load remove', finish)
+  return layer
+}
 const printWaiting = ref(false)
 const printDate = new Date().toLocaleDateString('zh-CN')
 
@@ -755,25 +816,17 @@ const showBaseNotice = (text) => {
   baseNoticeTimer = setTimeout(() => { baseNotice.value = '' }, 4500)
 }
 
-// 底图选项：天地图三态常驻；高德仅作为自动降级底图，只在当前正使用高德时出现
-const baseOptions = computed(() => {
-  const opts = [
-    { key: 'standard', label: '街道', icon: 'gis:map' },
-    { key: 'imagery', label: '影像', icon: 'gis:satellite' },
-    { key: 'terrain', label: '地形', icon: 'gis:height-map' }
-  ]
-  if (activeBase.value === 'amap-standard') {
-    opts.splice(1, 0, { key: 'amap-standard', label: '高德街道', icon: 'gis:map' })
-  } else if (activeBase.value === 'amap-imagery') {
-    opts.splice(2, 0, { key: 'amap-imagery', label: '高德影像', icon: 'gis:satellite' })
-  }
-  return opts
-})
+let fallbackStreet = false
+const baseOptions = [
+  { key: 'standard', label: '街道', icon: 'gis:map' },
+  { key: 'imagery', label: '影像', icon: 'gis:satellite' },
+  { key: 'terrain', label: '地形', icon: 'gis:height-map' }
+]
 
 // 聚焦古道沿线非遗
 const focusedRouteItems = computed(() => {
   if (!focusedRoute.value) return []
-  return heritageData.filter(h => h.routeRelation === focusedRoute.value.name)
+  return filteredData.value.filter(h => h.routeRelation === focusedRoute.value.name)
 })
 
 // 标签映射
@@ -789,12 +842,12 @@ const layerLabels = {
 const layerMeta = computed(() => ({
   heritage: {
     icon: 'gis:poi',
-    desc: `${heritageData.length} 个真实点位，按保护级别分级`,
+    desc: `${heritageData.length} 条样本，位置仅供参考`,
     countLabel: `${filteredData.value.length} 项`
   },
   routes: {
     icon: 'gis:route',
-    desc: `${silkRoadRoutes.length} 条丝路古道走向`,
+    desc: `${silkRoadRoutes.length} 条古道示意走向`,
     countLabel: `${silkRoadRoutes.length} 条`
   },
   yellowRiver: {
@@ -861,6 +914,7 @@ const mapLatLng = (lng, lat) => {
 // 自定义 marker 图标（四等级：国家级 / 自治区级 / 市级 / 县级及以下；入场时轻微破土）
 // 第五批：等级配色统一为暖色层级（鎏金 / 赭石 / 暖灰），与全站 --level-* 语义色一致
 const MARKER_TIERS = {
+  pending:   { color: '#486466', bg: '#F1F6F5', size: 28, svgIcon: 'poi', svgColor: '#486466', tip: 6, tw: 4 },
   national:  { color: '#D4A017', bg: '#FFF8F1', size: 46, svgIcon: 'flag-b', svgColor: '#D4A017', tip: 9, tw: 7 },
   regional:  { color: '#A0522D', bg: '#FBF3EB', size: 33, svgIcon: 'poi',    svgColor: '#A0522D', tip: 7, tw: 5 },
   municipal: { color: '#7E6A55', bg: '#F6F1E9', size: 27, svgIcon: 'poi',    svgColor: '#7E6A55', tip: 6, tw: 4.5 },
@@ -878,7 +932,8 @@ const MAP_ROUTE_COLORS = {
 const routeColorOf = (route) => MAP_ROUTE_COLORS[route.id] || route.color || '#D4A017'
 const RIVER_DISPLAY_COLOR = '#5B8496'
 
-const markerTier = (item) => item.level?.includes('国家级') ? 'national'
+const markerTier = (item) => item.level === '待核实' ? 'pending'
+  : item.level?.includes('国家级') ? 'national'
   : item.level?.includes('自治区级') ? 'regional'
   : item.level?.includes('市级') ? 'municipal' : 'county'
 
@@ -888,7 +943,7 @@ const markerIconHeight = (item) => {
   return conf.size + conf.tip + conf.tw
 }
 
-const levelIcon = (item, delay = 0, overlapBadge = '') => {
+const levelIcon = (item, delay = 0) => {
   const tier = markerTier(item)
   const conf = MARKER_TIERS[tier]
   const { color, bg, size, svgIcon, svgColor, tip, tw } = conf
@@ -925,9 +980,8 @@ const levelIcon = (item, delay = 0, overlapBadge = '') => {
         border-left: ${tw}px solid transparent;
         border-right: ${tw}px solid transparent;
         border-top: ${tip}px solid ${color};
-      ""></div>
-    </div>
-    ${overlapBadge}`,
+      "></div>
+    </div>`,
     // 整体图标包含圆形 + 底部三角
     iconSize: [size, size + tipH],
     // 锚点 = 三角尖端（正好落在经纬度坐标上）
@@ -935,37 +989,32 @@ const levelIcon = (item, delay = 0, overlapBadge = '') => {
   })
 }
 
-// 同址多点的选择面板：真实坐标完全相同的项目共用一个标记，点击后由用户选择进入哪一个
-// 详情。此方案不改动任何真实经纬度，仅在地图交互层做区分。
-const createOverlapPopup = (items) => `
-  <div class="overlap-popup" style="min-width: 216px;">
-    <div style="display:flex;align-items:center;gap:4px;font-size:12px;color:#8D6E63;margin-bottom:8px;">
-      ${gisSvg('poi', '#8D6E63', 13)} 同一坐标共 ${items.length} 个项目，请选择
-    </div>
-    ${items.map(it => `
-      <button onclick="window.__mapPickItem && window.__mapPickItem(${it.id})" style="
-        display:flex;align-items:center;gap:8px;width:100%;text-align:left;
-        padding:6px;margin-bottom:6px;background:#FDFBF7;border:1px solid #D9C7A8;
-        border-radius:6px;cursor:pointer;
-      ">
-        <img src="${it.thumbImage}" alt="${it.name}" onerror="this.style.display='none'" style="
-          width:38px;height:38px;object-fit:cover;border-radius:4px;flex:none;background:#EDE2CF;">
-        <span style="flex:1;min-width:0;">
-          <span style="display:block;font-size:13px;font-weight:700;color:#3E2723;">${it.name}</span>
-          <span style="display:block;font-size:11px;color:#8B4513;margin-top:2px;">${it.level} · ${it.category}</span>
-        </span>
-        <span style="color:#8B4513;font-size:13px;">→</span>
-      </button>
-    `).join('')}
-  </div>
-`
+// 让图标周围保留少量空隙，覆盖分组徽章和边框。投影仅影响选择方式。
+const markerBounds = (item) => {
+  const { x, y } = leafletMap.latLngToLayerPoint(mapLatLng(item.lng, item.lat))
+  const radius = Math.max(18, MARKER_TIERS[markerTier(item)].size / 2)
+  return { left: x - radius - 3, right: x + radius + 3, top: y - Math.max(36, markerIconHeight(item)) - 3, bottom: y + 3 }
+}
+
+const closePicker = (restore = true) => {
+  nearbyItems.value = []
+  const source = pickerSource
+  pickerSource = null
+  if (restore) nextTick(() => source?.focus({ preventScroll: true }))
+}
+
+const pickMarker = (item) => {
+  const source = pickerSource || document.activeElement
+  if (!isPanelDocked.value) flyToItem(item, Math.max(leafletMap.getZoom(), 11))
+  openDetailPreview(item, source)
+}
 
 const createLocalBasemap = (map, name, alt, attribution) => {
-  const image = (suffix, bounds, options) => L.imageOverlay(
+  const image = (suffix, bounds, options) => trackBaseLayer(L.imageOverlay(
     localBaseImages[`../assets/basemaps/ningxia-${name}${suffix}.webp`],
     bounds,
     { pane: 'tilePane', ...options }
-  )
+  ))
   const [[south, west], [north, east]] = detailBounds
   const [midLat, midLng] = detailCenter
   const areas = {
@@ -1002,6 +1051,7 @@ const initMap = () => {
   // 等待容器有实际尺寸再初始化（首屏空白的常见原因）
   nextTick(() => {
     const container = document.getElementById('heritage-leaflet-map')
+    if (!chartsAlive) return
     if (!container || container.clientHeight === 0) {
       // 容器还没尺寸，再等一轮
       setTimeout(initMap, 150)
@@ -1015,20 +1065,12 @@ const initMap = () => {
       maxZoom: 15,
       maxBounds: NINGXIA_BOUNDS,
       maxBoundsViscosity: 0.8,
-      zoomControl: true,
+      zoomControl: false,
       attributionControl: true
     })
-
-    // 瓦片加载进度条：弱网下提供明确反馈
-    const loadBar = document.createElement('div')
-    loadBar.className = 'map-loadbar'
-    leafletMap.getContainer().parentElement.appendChild(loadBar)
-    leafletMap.on('loading', () => loadBar.classList.add('loading'))
-    leafletMap.on('load', () => loadBar.classList.remove('loading'))
-    // 瓦片加载状态：打印前据此等待瓦片就绪（复用 Leaflet 地图级 loading/load 事件，
-    // 任意底图图层开始/结束加载都会触发，无需逐层绑定）
-    leafletMap.on('loading', () => { tilesLoading.value = true })
-    leafletMap.on('load', () => { tilesLoading.value = false })
+    leafletMap.attributionControl.addAttribution(
+      '行政边界 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>（ODbL 1.0）'
+    )
 
     // ========== 底图（天地图三态 + 高德两态） ==========
     // 天地图 token（个人申请的"浏览器端"key，可到 https://console.tianditu.gov.cn 管理）
@@ -1039,43 +1081,37 @@ const initMap = () => {
       `&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk=${TDT_TK}`
     const tdtOpts = { subdomains: '01234567', maxZoom: 18, detectRetina: true }
 
-    // 高德瓦片：矢量街道 / 卫星影像 / 路网注记（透明底，叠加在卫星上形成"影像+路网"）
-    const AMAP_OPTS = { subdomains: '1234', maxZoom: 18, attribution: '&copy; 高德地图' }
-    const amapStreet = L.tileLayer(
-      'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
-      AMAP_OPTS
-    )
-    const amapSatellite = L.tileLayer(
-      'https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}',
-      AMAP_OPTS
-    )
-    const amapRoadNet = L.tileLayer(
-      'https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}',
-      { ...AMAP_OPTS, attribution: '', opacity: 0.6 }
-    )
-
     // 天地图街道：矢量底图 + 中文注记
-    const tdtVec = L.tileLayer(tdtUrl('vec'), { ...tdtOpts, attribution: '&copy; 天地图' })
+    const tdtVec = L.tileLayer(tdtUrl('vec'), { ...tdtOpts, attribution: '&copy; <a href="https://www.tianditu.gov.cn/" target="_blank" rel="noopener noreferrer">天地图</a>' })
     const tdtCva = L.tileLayer(tdtUrl('cva'), tdtOpts)
     const gaodeVec = L.tileLayer(
       'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
       { subdomains: '1234', maxZoom: 18, detectRetina: true, attribution: '&copy; 高德地图' }
     )
     baseLayers.standard = L.layerGroup([tdtVec, tdtCva])
-    let vecFellBack = false
+    for (const layer of [tdtVec, tdtCva, gaodeVec]) trackBaseLayer(layer)
+    gaodeVec.on('tileerror', () => {
+      if (leafletMap?.hasLayer(gaodeVec)) {
+        switchBase('terrain')
+        showBaseNotice('街道不可用，已切换至本地地形')
+      }
+    })
     tdtVec.on('tileerror', () => {
-      if (vecFellBack) return
-      vecFellBack = true
+      if (!leafletMap?.hasLayer(tdtVec)) return
+      fallbackStreet = true
       const group = baseLayers.standard
       group.removeLayer(tdtVec)
       group.removeLayer(tdtCva)
       group.addLayer(gaodeVec)
+      activeCrs.value = 'gcj02'
+      renderVectorLayers()
+      showBaseNotice('已切换至高德街道底图')
     })
     // 静态底图放在瓦片窗格，非遗点位、古道和行政区等专题图层保持在上方。
     baseLayers.imagery = createLocalBasemap(leafletMap, 'imagery', '宁夏及周边卫星影像',
-      '<a href="https://cloudless.eox.at/">Sentinel-2 cloudless</a> by <a href="https://eox.at/">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016)')
+      '<a href="https://cloudless.eox.at/">Sentinel-2 cloudless</a> by <a href="https://eox.at/">EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>（本站已裁切分图）')
     baseLayers.terrain = createLocalBasemap(leafletMap, 'terrain', '宁夏及周边地形晕渲',
-      '<a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a> · SRTM data courtesy of the U.S. Geological Survey')
+      '<a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a> · SRTM data courtesy of the <a href="https://www.usgs.gov/" target="_blank" rel="noopener noreferrer">U.S. Geological Survey</a>')
     baseLayers.standard.addTo(leafletMap)
 
     // ========== 比例尺（移入图例卡片内部，宽度与图例匹配；刻度仍由 Leaflet 按真实分辨率计算） ==========
@@ -1113,29 +1149,24 @@ const initMap = () => {
     renderMarkers(filteredData.value)
     renderRoutes()
 
-    // fitBounds 包含所有点位（若带深链参数则由 applyDeepLink 覆盖为具体坐标）
-    fitAllMarkers()
-    applyDeepLink()
-
-    // 同址选择面板：选中某个项目后打开右侧详情面板（与列表点击一致）
-    window.__mapPickItem = (id) => {
-      const it = heritageData.find(d => d.id === id)
-      if (!it) return
-      openDetailPreview(it)
+    // URL 参数优先恢复古道与点位，初始化完成前禁止回写 URL，避免首屏状态被清空
+    const hasDeepPoint = route.query.lng !== undefined || route.query.id !== undefined
+    const initialRoute = initialState?.routeName
+      ? silkRoadRoutes.find(r => r.name === initialState.routeName)
+      : null
+    if (initialRoute) {
+      focusRoute(initialRoute, { moveMap: !hasDeepPoint })
     }
+    if (hasDeepPoint) {
+      applyDeepLink()
+    } else if (!initialRoute) {
+      fitAllMarkers()
+    }
+    urlSyncReady = true
+    writeUrl()
 
-    // 标记气泡开合 → 驱动浮层自动让位（同址选择面板仍使用 Leaflet popup）
-    leafletMap.on('popupopen', () => { mapPopupOpen.value = true })
-    leafletMap.on('popupclose', () => {
-      mapPopupOpen.value = false
-      // 切换标记时旧气泡先关闭，同一轮内新气泡会打开。
-      const item = selectedItem.value
-      nextTick(() => {
-        if (leafletMap && !mapPopupOpen.value && selectedItem.value === item) {
-          selectedItem.value = null
-        }
-      })
-    })
+    // 图标尺寸固定，点位间距随缩放改变。平移不改变相对间距。
+    leafletMap.on('zoomend', () => renderMarkers(filteredData.value, false))
 
     // 鼠标移动 → 实时经纬度
     leafletMap.on('mousemove', onMapMouseMove)
@@ -1168,89 +1199,60 @@ const renderMarkers = (data, animate = true) => {
   if (!markerLayer || !leafletMap) return
   markerLayer.clearLayers()
 
-  if (!data || data.length === 0) return
+  if (nearbyItems.value.length) closePicker(false)
+  heatmapLayer?.clearLayers()
 
-  // 同址归并：经纬度完全相同的项目合并为一个标记，避免上层标记盖住下层导致其一无法点击。
-  // 真实坐标保持不变，仅在交互层用"重叠点选择面板"（createOverlapPopup）区分
-  const groups = new Map()
-  data.forEach((item) => {
-    if (!item.lat || !item.lng) return
-    const key = `${item.lat},${item.lng}`
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push(item)
-  })
-
-  let idx = 0
-  groups.forEach((items) => {
+  const valid = data.filter(item => Number.isFinite(item.lat) && Number.isFinite(item.lng))
+  const groups = groupMapMarkers(valid, markerBounds)
+  groups.forEach((items, idx) => {
     // 错峰延迟：点位像小草一样依次破土而出（切换底图坐标系重绘时不重播动画）
     const delay = animate ? Math.min(idx * 55, 900) : 0
-    idx += 1
     const anchor = items[0]
     const isOverlap = items.length > 1
-    const overlapBadge = isOverlap
-      ? `<span class="overlap-badge" title="同址 ${items.length} 个项目，点击选择">${items.length}</span>`
-      : ''
-    const marker = L.marker(mapLatLng(anchor.lng, anchor.lat), { icon: levelIcon(anchor, delay, overlapBadge) })
-      .on('click', () => {
-        playMarkerRipple(marker.getElement())
-        if (isOverlap) {
-          // 同址多点：标记本身不直接进入某一个，交由选择面板决定
-          selectedItem.value = null
-          return
-        }
-        // 窄屏下详情为浮层，先把点位移到未遮挡区域，避免面板盖住标记
-        if (window.innerWidth < 1280) {
-          flyToItem(anchor, Math.max(leafletMap.getZoom(), 11))
-        }
-        openDetailPreview(anchor)
-      })
+    const label = isOverlap
+      ? `${items.length} 个邻近项目：${items.map(it => it.name).join('、')}，点击选择`
+      : `${anchor.name} · ${anchor.level || '非遗项目'}`
+    // 组标使用独立的数量样式，避免把第一个项目的名录级别误赋给整组。
+    const icon = isOverlap ? L.divIcon({
+      className: 'heritage-marker',
+      html: `<span class="cluster-count">${items.length}</span>`,
+      iconSize: [36, 36], iconAnchor: [18, 36]
+    }) : levelIcon(anchor, delay)
+    const marker = L.marker(mapLatLng(anchor.lng, anchor.lat), { icon })
     marker.item = anchor
     marker.items = items
-    // 同址归并点仍保留选择气泡；单点直接进入右侧详情面板，不再叠加重复气泡
-    if (isOverlap) {
-      marker.bindPopup(createOverlapPopup(items), { maxWidth: 260, className: 'heritage-popup-wrap' })
+
+    const activate = () => {
+      const el = marker.getElement()
+      playMarkerRipple(el)
+      if (!isOverlap) return pickMarker(anchor)
+      pickerSource = el
+      nearbyItems.value = items
+      nextTick(() => picker.value?.querySelector('.pick-item')?.focus({ preventScroll: true }))
     }
-    // Hover 标签：默认隐藏，悬停显示项目名称（同址点显示组信息）
-    marker.bindTooltip(
-      isOverlap ? `${items.length} 个同址项目 · ${anchor.name} 等` : anchor.name,
-      {
-        direction: 'top',
-        offset: [0, -markerIconHeight(anchor) - 4],
-        className: 'marker-name-tip',
-        opacity: 1
-      }
-    )
-    marker.addTo(markerLayer)
-    // 无障碍：可访问名称 + 键盘激活（Enter / Space 与鼠标点击等价）
-    const markerEl = marker.getElement()
-    if (markerEl) {
-      const markerLabel = isOverlap
-        ? `${items.length} 个同址项目：${items.slice(0, 3).map(i => i.name).join('、')}${items.length > 3 ? ' 等' : ''}`
-        : `${anchor.name} · ${anchor.level || '非遗项目'}`
-      markerEl.setAttribute('aria-label', markerLabel)
-      markerEl.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar' && event.code !== 'Space') return
+    marker.on('click', activate)
+    marker.bindTooltip(isOverlap ? `${items.length} 个邻近项目 · 点击选择` : anchor.name, {
+      direction: 'top', offset: [0, -markerIconHeight(anchor) - 4], className: 'marker-name-tip', opacity: 1
+    })
+    // 开关点位图层时 Leaflet 会重建 DOM，键盘事件也随 add 恢复。
+    marker.on('add', () => {
+      const el = marker.getElement()
+      el.setAttribute('aria-label', label)
+      el.dataset.itemIds = items.map(item => item.id).join(' ')
+      if (isOverlap) el.setAttribute('aria-haspopup', 'dialog')
+      el.onkeydown = event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault()
         event.stopPropagation()
-        playMarkerRipple(markerEl)
-        if (isOverlap) {
-          selectedItem.value = null
-          marker.openPopup()
-          return
-        }
-        if (window.innerWidth < 1280) {
-          flyToItem(anchor, Math.max(leafletMap.getZoom(), 11))
-        }
-        openDetailPreview(anchor)
-      })
-    }
+        activate()
+      }
+    })
+    marker.addTo(markerLayer)
   })
 
   // 同时在热力图层生成 circleMarker
   if (heatmapLayer) {
-    heatmapLayer.clearLayers()
-    data.forEach(item => {
-      if (!item.lat || !item.lng) return
+    valid.forEach(item => {
       const isNational = item.level?.includes('国家级')
       L.circleMarker(mapLatLng(item.lng, item.lat), {
         radius: isNational ? 30 : 18,
@@ -1425,7 +1427,7 @@ const emphasizeRoute = (route, on) => {
 
 const fitAllMarkers = (includeRiver = false) => {
   if (!leafletMap || !markerLayer) return
-  const bounds = L.featureGroup(markerLayer.getLayers()).getBounds()
+  const bounds = L.latLngBounds(filteredData.value.map(item => mapLatLng(item.lng, item.lat)))
   if (includeRiver && yellowRiverLayer) bounds.extend(yellowRiverLayer.getBounds())
   if (bounds.isValid()) {
     leafletMap.fitBounds(bounds.pad(0.2))
@@ -1450,25 +1452,14 @@ const applyDeepLink = () => {
   if (item) {
     // 同步选中态与右侧面板：URL 里的 id 与本地状态一致，后续写回 URL 时不会被误判为"已清除"
     selectedItem.value = item
-    openSelectedPopup(item)
   }
-}
-
-const openSelectedPopup = (item) => {
-  setTimeout(() => {
-    if (selectedItem.value?.id !== item.id || viewMode.value !== 'map') return
-    // 同址标记按整组成员匹配。
-    markerLayer?.eachLayer(marker => {
-      if (marker.items.some(member => member.id === item.id)) marker.openPopup()
-    })
-  }, reduceMotion ? 0 : 950)
 }
 
 // ========== 黄河水系图层 ==========
 const renderYellowRiver = () => {
   if (!yellowRiverLayer) return
   yellowRiverLayer.clearLayers()
-  const latlngs = L.GeoJSON.coordsToLatLngs(yellowRiverGeo.geometry.coordinates)
+  const latlngs = yellowRiverGeo.geometry.coordinates.map(c => mapLatLng(c[0], c[1]))
   const pathOptions = { pane: 'riverPane', interactive: false, lineCap: 'round', lineJoin: 'round' }
   L.polyline(latlngs, {
     ...pathOptions,
@@ -1487,8 +1478,8 @@ const renderYellowRiver = () => {
 
   // 在中卫段和银川以北各标一次，给点位和古道标签留出空间。
   const labels = [
-    { position: [37.401256, 104.908013], anchor: [-8, -8] },
-    { position: [38.88416, 106.76842], anchor: [-8, 9] }
+    { position: [104.908013, 37.401256], anchor: [-8, -8] },
+    { position: [106.76842, 38.88416], anchor: [-8, 9] }
   ]
   for (const { position, anchor } of labels) {
     const icon = L.divIcon({
@@ -1497,7 +1488,12 @@ const renderYellowRiver = () => {
       iconSize: [36, 18],
       iconAnchor: anchor
     })
-    L.marker(position, { icon, interactive: false, keyboard: false, zIndexOffset: -1000 }).addTo(yellowRiverLayer)
+    L.marker(mapLatLng(position[0], position[1]), {
+      icon,
+      interactive: false,
+      keyboard: false,
+      zIndexOffset: -1000
+    }).addTo(yellowRiverLayer)
   }
 }
 
@@ -1706,9 +1702,16 @@ const getRouteLength = (route) => {
 }
 const focusedRouteLength = computed(() => focusedRoute.value ? getRouteLength(focusedRoute.value) : 0)
 
-const focusRoute = (route) => {
+const focusRoute = (route, { moveMap = true } = {}) => {
+  if (!route) return
   focusedRoute.value = route
   applyRouteFocusStyle()
+
+  if (!moveMap || !leafletMap) {
+    applyFocusDim()
+    renderCharts()
+    return
+  }
 
   // 合并该古道所有线段的几何
   const latlngs = []
@@ -1795,17 +1798,13 @@ const updateLabelCollision = () => {
 
 const flyToRouteItem = (item) => {
   if (!leafletMap || !item.lat) return
-  flyToView(mapLatLng(item.lng, item.lat), 10, 0.7)
-  setTimeout(() => {
-    markerLayer.eachLayer(m => {
-      if (m.item?.id === item.id) m.openPopup()
-    })
-  }, 750)
+  flyToItem(item, 11)
+  openDetailPreview(item)
 }
 
 // ========== 底图切换 ==========
 // 高德底图为 GCJ-02，天地图为 WGS84：切换底图时同步切换矢量图层坐标系
-const crsOfBase = (key) => key.startsWith('amap-') ? 'gcj02' : 'wgs84'
+const crsOfBase = key => key === 'standard' && fallbackStreet ? 'gcj02' : 'wgs84'
 
 // 坐标系变化时重绘所有矢量图层，保证点位 / 古道 / 黄河 / 行政边界始终与底图套合
 const renderVectorLayers = () => {
@@ -1819,6 +1818,7 @@ const renderVectorLayers = () => {
 
 const switchBase = (key) => {
   if (!leafletMap || !baseLayers[key] || key === activeBase.value) return
+  baseNotice.value = ''
   leafletMap.removeLayer(baseLayers[activeBase.value])
   baseLayers[key].addTo(leafletMap)
   activeBase.value = key
@@ -1847,7 +1847,7 @@ const onFullscreenChange = () => {
 }
 const toggleFullscreen = () => {
   // 对整个地图视图（含工具栏、图例、聚焦卡）全屏，全屏后所有控件仍可操作
-  const el = document.querySelector('.map-view')
+  const el = document.querySelector('.map-container')
   if (!el) return
   if (!document.fullscreenElement) {
     const request = el.requestFullscreen || el.webkitRequestFullscreen
@@ -1978,29 +1978,28 @@ const toggleMeasure = () => {
 
 const onKeydown = (e) => {
   if (e.key !== 'Escape') return
+  if (nearbyItems.value.length) return closePicker()
+  if (sidebarOpen.value) return toggleSidebar()
+  if (listOpen.value) return toggleView()
   // 详情面板优先关闭，避免 Escape 同时触发其他快捷键
   if (selectedItem.value) {
     closeDetailPanel()
     return
   }
   if (measureActive.value) finishMeasure(true)
+  else if (focusedRoute.value) exitFocus()
 }
 
 // ========== 跨页联动（地图 ↔ 三维大屏） ==========
 // 页面挂载时从全局状态恢复上一页留下的选中态（模块单例在路由切换后仍存活）
 onMounted(() => {
   // URL 查询参数优先（可分享的深链），其次全局选中态（SPA 跨页带入）
-  const city = route.query.city || globalSelection.city
-  const routeName = route.query.route || globalSelection.route
-  const hasDeepPoint = route.query.lng !== undefined || route.query.id !== undefined
+  const explicit = route.query.route || route.query.id || route.query.city || route.query.lng
+  const city = route.query.city || (!explicit && globalSelection.city)
+  const routeName = route.query.route || (!explicit && globalSelection.route)
+  initialState = { city, routeName }
   if (city) {
     filters.value.city = city
-    // 同时带点位深链时，视图交由 applyDeepLink 定位到该点，不再缩放全图
-    if (!hasDeepPoint) setTimeout(() => fitAllMarkers(), 300)
-  }
-  if (routeName) {
-    const target = silkRoadRoutes.find(r => r.name === routeName)
-    if (target) setTimeout(() => focusRoute(target), 400)
   }
 })
 
@@ -2029,6 +2028,7 @@ watch(() => [globalSelection.city, globalSelection.route], ([c, r]) => {
 // ---- URL 状态化：?city=&route=&id=（可分享链接，浏览器前进/后退可回退） ----
 // 双向同步以"值相等即跳过"的幂等比较打断 state→URL→state 的循环
 const writeUrl = () => {
+  if (!urlSyncReady) return
   const next = { ...route.query }
   delete next.city; delete next.route; delete next.id
   if (filters.value.city) next.city = filters.value.city
@@ -2050,6 +2050,7 @@ watch([() => filters.value.city, () => focusedRoute.value?.name, () => selectedI
 
 // 前进/后退或直接粘贴带参数的链接 → 应用到本地状态
 watch([() => route.query.city, () => route.query.route, () => route.query.id], ([c, r, id]) => {
+  if (!urlSyncReady) return
   const city = c || ''
   const routeName = r || ''
   const itemId = id === undefined ? '' : String(id)
@@ -2071,6 +2072,7 @@ watch([() => route.query.city, () => route.query.route, () => route.query.id], (
 
 // ========== 筛选 / 图层 / 时间轴 联动 ==========
 watch(filteredData, (newData) => {
+  if (selectedItem.value && !newData.some(i => i.id === selectedItem.value.id)) selectedItem.value = null
   // 筛选变化即时更新，不重播入场动画
   renderMarkers(newData, false)
   renderCharts()
@@ -2090,7 +2092,14 @@ watch([
   () => layers.value.choropleth
 ], ([h, r, y, heat, ch]) => {
   if (!leafletMap) return
-  if (h) markerLayer.addTo(leafletMap); else leafletMap.removeLayer(markerLayer)
+  if (h) {
+    markerLayer.addTo(leafletMap)
+    applyFocusDim()
+    updateMarkerSelection()
+  } else {
+    closePicker(false)
+    leafletMap.removeLayer(markerLayer)
+  }
   if (r) routeLayer.addTo(leafletMap); else leafletMap.removeLayer(routeLayer)
   if (y) yellowRiverLayer.addTo(leafletMap); else leafletMap.removeLayer(yellowRiverLayer)
   if (heat) heatmapLayer.addTo(leafletMap); else leafletMap.removeLayer(heatmapLayer)
@@ -2111,11 +2120,11 @@ const chartOptionCategory = (data) => ({
   }]
 })
 
-const chartOptionCity = (data) => ({
+const chartOptionBar = (data) => ({
   tooltip: { trigger: 'axis' },
   grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
   xAxis: { type: 'category', data: data.map(d => d.name), axisLabel: { fontSize: 11 } },
-  yAxis: { type: 'value', axisLabel: { fontSize: 11 } },
+  yAxis: { type: 'value', minInterval: 1, axisLabel: { fontSize: 11 } },
   series: [{
     type: 'bar', data,
     itemStyle: {
@@ -2125,23 +2134,6 @@ const chartOptionCity = (data) => ({
       borderRadius: [4, 4, 0, 0]
     },
     barWidth: '50%'
-  }]
-})
-
-const chartOptionPeriod = (data) => ({
-  tooltip: { trigger: 'axis' },
-  grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-  xAxis: { type: 'category', data: data.map(d => d.name), axisLabel: { fontSize: 11 } },
-  yAxis: { type: 'value', axisLabel: { fontSize: 11 } },
-  series: [{
-    type: 'line', data, smooth: true,
-    symbol: 'circle', symbolSize: 8, lineStyle: { width: 3 },
-    areaStyle: {
-      color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-        { offset: 0, color: 'rgba(212, 160, 23, 0.3)' }, { offset: 1, color: 'rgba(212, 160, 23, 0.05)' }
-      ])
-    },
-    itemStyle: { color: '#D4A017' }
   }]
 })
 
@@ -2164,7 +2156,7 @@ const initCharts = () => {
   nextTick(() => {
     if (!chartsAlive) return
     // 容器高度未就绪时延迟重试，避免 ECharts 以 0 尺寸初始化
-    const refs = [pieChartRef, barChartRef, lineChartRef].map(r => r.value)
+    const refs = [pieChartRef, barChartRef, periodChartRef].map(r => r.value)
     if (refs.some(el => !el || el.clientHeight === 0)) {
       setTimeout(() => { if (chartsAlive) initCharts() }, 150)
       return
@@ -2172,22 +2164,22 @@ const initCharts = () => {
     // 防御重复初始化：同一 DOM 上已有实例时先销毁（HMR / 重挂载场景）
     pieChartRef.value && echarts.getInstanceByDom(pieChartRef.value)?.dispose()
     barChartRef.value && echarts.getInstanceByDom(barChartRef.value)?.dispose()
-    lineChartRef.value && echarts.getInstanceByDom(lineChartRef.value)?.dispose()
+    periodChartRef.value && echarts.getInstanceByDom(periodChartRef.value)?.dispose()
     pieChart = echarts.init(pieChartRef.value)
     barChart = echarts.init(barChartRef.value)
-    lineChart = echarts.init(lineChartRef.value)
+    periodChart = echarts.init(periodChartRef.value)
     renderCharts()
 
     // 图表点击 → 联动筛选地图（再次点击同项取消）
     pieChart.on('click', (p) => linkChartFilter('category', p.name))
     barChart.on('click', (p) => linkChartFilter('city', p.name))
-    lineChart.on('click', (p) => linkChartFilter('period', p.name))
+    periodChart.on('click', (p) => linkChartFilter('period', p.name))
 
     // resize handler 保存引用以便清理
     resizeHandler = () => {
       pieChart?.resize()
       barChart?.resize()
-      lineChart?.resize()
+      periodChart?.resize()
       leafletMap?.invalidateSize()
     }
     window.addEventListener('resize', resizeHandler)
@@ -2198,7 +2190,7 @@ const initCharts = () => {
 const routeLinkKeys = computed(() => {
   const r = focusedRoute.value
   if (!r) return null
-  const items = heritageData.filter(h => h.routeRelation === r.name)
+  const items = filteredData.value.filter(h => h.routeRelation === r.name)
   return {
     category: new Set(items.map(i => i.category)),
     city: new Set(items.map(i => i.city)),
@@ -2224,10 +2216,10 @@ const renderCharts = () => {
   const periodData = withDim(period, 'period')
 
   pieChart && pieChart.setOption(chartOptionCategory(catData), true)
-  barChart && barChart.setOption(chartOptionCity(cityData), true)
-  lineChart && lineChart.setOption(chartOptionPeriod(periodData), true)
+  barChart && barChart.setOption(chartOptionBar(cityData), true)
+  periodChart && periodChart.setOption(chartOptionBar(periodData), true)
 
-  // 关联项额外高亮（饼图弹出标签、柱条/折线点强调）
+  // 关联项额外高亮（饼图弹出标签、柱条强调）
   if (k) {
     nextTick(() => {
       catData.forEach((d, i) => {
@@ -2237,7 +2229,7 @@ const renderCharts = () => {
         if (k.city.has(d.name)) barChart?.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: i })
       })
       periodData.forEach((d, i) => {
-        if (k.period.has(d.name)) lineChart?.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: i })
+        if (k.period.has(d.name)) periodChart?.dispatchAction({ type: 'highlight', seriesIndex: 0, dataIndex: i })
       })
     })
   }
@@ -2253,7 +2245,7 @@ const resetFilters = () => {
   stopPlay()
   exitFocus()
   if (measureActive.value) finishMeasure(true)
-  if (leafletMap) leafletMap.closePopup()
+  closePicker(false)
 }
 
 // 图表联动筛选
@@ -2269,24 +2261,26 @@ const goToDetail = (id) => {
 
 // ========== 详情面板 / 图层面板 / 地图工具 ==========
 const levelClass = (level) =>
-  level?.includes('国家级') ? 'national' : level?.includes('自治区级') ? 'regional' : 'municipal'
+  level === '待核实' ? 'pending' : level?.includes('国家级') ? 'national' : level?.includes('自治区级') ? 'regional' : 'municipal'
 
 // 统一打开入口：记录来源焦点 → 打开右侧详情面板（供地图标记、列表项、同址选择面板共用）
-const openDetailPreview = (item) => {
+const openDetailPreview = (item, source = document.activeElement) => {
   if (!item) return
-  lastFocusedEl = document.activeElement
+  lastFocusedEl = source
   selectedItem.value = item
-  // 同址选择面板仍使用 Leaflet popup，选中后关闭，避免与详情面板重复
-  if (leafletMap) leafletMap.closePopup()
+  closePicker(false)
+  nextTick(() => detailPanelEl.value?.querySelector('.btn-primary')?.focus({ preventScroll: true }))
 }
 
 // 关闭面板：归还焦点到打开前的元素（元素可能已随筛选/路由卸载，需做存在性判断）
 const closeDetailPanel = () => {
+  const id = selectedItem.value?.id
   selectedItem.value = null
   const el = lastFocusedEl
   lastFocusedEl = null
   nextTick(() => {
-    if (el && el.isConnected && typeof el.focus === 'function') el.focus()
+    const target = el?.isConnected ? el : document.querySelector(`.heritage-marker[data-item-ids~="${id}"]`)
+    target?.focus({ preventScroll: true })
   })
 }
 
@@ -2298,6 +2292,9 @@ const toggleSection = (key) => {
 const toggleSidebar = () => {
   if (isMobileLayout.value) {
     sidebarOpen.value = !sidebarOpen.value
+    if (!sidebarOpen.value) nextTick(() => {
+      document.querySelector(listOpen.value ? '.list-filter' : '.sidebar-mobile-toggle')?.focus({ preventScroll: true })
+    })
     return
   }
   sidebarCollapsed.value = !sidebarCollapsed.value
@@ -2376,11 +2373,7 @@ const onViewportResize = () => {
 watch(selectedItem, (item) => {
   updateMarkerSelection()
   document.body.style.overflow = item && !isPanelDocked.value ? 'hidden' : ''
-  if (isPanelDocked.value) return
-  nextTick(() => {
-    // preventScroll：面板为浮层，聚焦时不应把页面滚动到它的 DOM 位置
-    if (item && detailPanelEl.value) detailPanelEl.value.focus({ preventScroll: true })
-  })
+
 })
 
 // 面板开合会改变地图容器宽度，过渡结束后刷新 Leaflet 尺寸
@@ -2394,16 +2387,25 @@ const onImgError = (e) => {
 
 // 地图 / 列表视图切换；地图容器用 v-show 保活，回到地图后需刷新瓦片尺寸
 const toggleView = () => {
+  if (viewMode.value === 'map') {
+    closePicker(false)
+    selectedItem.value = null
+  }
   viewMode.value = viewMode.value === 'map' ? 'list' : 'map'
   if (viewMode.value === 'map' && leafletMap) {
-    nextTick(() => leafletMap.invalidateSize())
+    nextTick(() => {
+      leafletMap?.invalidateSize()
+      document.querySelector('.list-toggle')?.focus({ preventScroll: true })
+    })
+  } else {
+    nextTick(() => document.querySelector('.list-back')?.focus({ preventScroll: true }))
   }
 }
 
 const zoomToFit = () => {
   // 退出古道聚焦，并让已开启的黄河干流纳入全图视野。
   if (focusedRoute.value) exitFocus()
-  if (leafletMap) leafletMap.closePopup()
+  closePicker(false)
   fitAllMarkers(layers.value.yellowRiver)
 }
 
@@ -2463,8 +2465,8 @@ onBeforeUnmount(() => {
   // 清理 ECharts
   pieChart && pieChart.dispose()
   barChart && barChart.dispose()
-  lineChart && lineChart.dispose()
-  pieChart = barChart = lineChart = null
+  periodChart && periodChart.dispose()
+  pieChart = barChart = periodChart = null
 
   // 清理全局监听
   document.removeEventListener('fullscreenchange', onFullscreenChange)
@@ -2477,7 +2479,6 @@ onBeforeUnmount(() => {
     window.removeEventListener('resize', resizeHandler)
     resizeHandler = null
   }
-  window.__mapPickItem = null
 })
 </script>
 
@@ -2896,23 +2897,21 @@ onBeforeUnmount(() => {
 }
 
 // 同址多点的数量角标：左上角，提示点击后可从选择面板进入各自详情
-:deep(.overlap-badge) {
-  position: absolute;
-  top: -5px; left: -5px;
-  min-width: 17px; height: 17px;
-  padding: 0 3px;
-  display: flex; align-items: center; justify-content: center;
-  background: #FFF3D6;
-  border: 1.5px solid var(--color-primary);
-  border-radius: 9px;
-  color: var(--color-primary);
-  font-size: 11px;
+:deep(.cluster-count) {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 50%;
+  background: #69371e;
+  border: 2px solid #fff7dd;
+  box-shadow: 0 0 0 2px #bd8d49, 0 2px 5px rgba(0, 0, 0, .2);
+  color: #fffaf0;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-  z-index: 2;
-  pointer-events: none;
 }
+.legend-slot .cluster-count { width: 18px; height: 18px; font-size: 11px; border-width: 1px; }
+:deep(.heritage-marker.is-selected .cluster-count) { background: #a33621; }
 
 @keyframes sprout {
   0% {
@@ -2975,6 +2974,7 @@ onBeforeUnmount(() => {
   color: var(--color-text-medium);
   font-size: 12px;
   margin: 0 8px 72px 0;
+  max-width: calc(100% - 16px);
 }
 
 // ============================================
@@ -3859,7 +3859,7 @@ onBeforeUnmount(() => {
 // ============================================
 .route-focus-card {
   position: absolute;
-  top: 246px;
+  top: 76px;
   right: 12px;
   bottom: 78px;   // 底部止于底图切换按钮上方，绝不重叠（按钮区约 64px 高 + 间距）
   z-index: 1000;
@@ -4715,6 +4715,7 @@ onBeforeUnmount(() => {
     background: linear-gradient(135deg, rgba(160, 130, 90, 0.94) 0%, rgba(139, 69, 19, 0.94) 100%);
   }
 
+  &.level-pending { background: #486466; color: white; }
   &.level-municipal {
     background: linear-gradient(135deg, rgba(90, 130, 158, 0.94) 0%, rgba(62, 110, 140, 0.94) 100%);
   }
@@ -4892,6 +4893,7 @@ onBeforeUnmount(() => {
 // ============================================
 .section-header {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 18px;
@@ -5072,10 +5074,6 @@ onBeforeUnmount(() => {
     backdrop-filter: blur(2px);
   }
 
-  // Leaflet 默认缩放控件下移，避开移动端面板入口
-  .map-view :deep(.leaflet-top.leaflet-left) {
-    top: 46px;
-  }
 
   .list-header { padding: 16px 18px 12px; }
   // 列表抬头筛选入口：与左上抽屉按钮同尺寸，抽屉入口隐藏后由此接管
@@ -5183,10 +5181,6 @@ onBeforeUnmount(() => {
     min-height: 440px;
   }
 
-  // 工具栏在手机上默认收起；展开时改为 3 列，减少对地图的遮挡
-  .floating-toolbar:not(.collapsed) .toolbar-body {
-    grid-template-columns: repeat(3, 34px);
-  }
 
   .map-detail-panel {
     left: 0;
@@ -5243,6 +5237,8 @@ onBeforeUnmount(() => {
   // 隐藏与地图内容无关的区块与浮层
   .page-hero,
   .map-sidebar,
+  .list-toggle,
+  .picker-layer,
   .floating-toolbar,
   .base-switcher,
   .route-focus-card,
@@ -5326,5 +5322,97 @@ onBeforeUnmount(() => {
   .base-toggle {
     min-height: 24px;
   }
+}
+.list-toggle {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-light);
+  background: #fffaf0;
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sample-note {
+  margin: 0 auto;
+  text-align: center;
+  font-size: 14px;
+  color: var(--color-secondary-dark);
+}
+
+.sample-marker.pending { color: #486466; border: 1px solid currentColor; width: 16px; height: 16px; }
+.base-notice { pointer-events: none; }
+.picker-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(43, 28, 12, .2);
+  display: grid;
+  place-items: center;
+}
+
+.marker-picker {
+  padding: 12px;
+  width: min(332px, calc(100% - 32px));
+  max-height: min(68dvh, 70%);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fffaf0;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+
+  header, button { display: flex; align-items: center; justify-content: space-between; }
+  h3 { font-size: 16px; margin: 0 6px; }
+  button {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    color: var(--color-primary);
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    font-size: 22px;
+    &:focus-visible { outline: 2px solid var(--color-primary); }
+  }
+
+  .pick-item {
+    width: 100%;
+    padding: 9px;
+    gap: 10px;
+    font-size: 14px;
+    text-align: left;
+    border-top: 1px solid var(--color-border-light);
+    &:hover, &:focus-visible { background: #f5ead6; }
+    img { border-radius: 6px; object-fit: cover; }
+    span:first-of-type { flex: 1; }
+    small { display: block; margin-top: 4px; font-size: 12px; }
+  }
+}
+
+@media (max-width: 991px) {
+  .sidebar-mobile-toggle { z-index: 2; }
+  .list-toggle { left: 144px; min-height: 44px; padding: 0 10px; }
+  .base-notice { top: 76px; font-size: 12px; }
+  .list-header h3 { font-size: 16px; }
+  .item-header { flex-wrap: wrap; }
+  .detail-panel-close, .route-card-close { min-width: 44px; min-height: 44px; }
+  .list-header { align-items: center; }
+}
+
+@media (max-width: 360px) {
+  .list-header { padding-inline: 10px; gap: 4px; }
+  .list-header-right { gap: 4px; }
+  .sidebar-mobile-toggle { padding-inline: 8px; }
+  .list-toggle { left: 134px; }
 }
 </style>

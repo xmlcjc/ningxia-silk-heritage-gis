@@ -14,8 +14,10 @@
           </p>
           <p class="hero-meta">大学生创新创业项目</p>
           <div class="hero-actions">
-            <a href="#results" class="btn btn-primary">查看项目成果</a>
-            <a href="#intro" class="btn btn-secondary">了解项目内容</a>
+            <a href="#results" class="btn btn-primary">项目成果总览</a>
+            <router-link to="/map" class="btn btn-secondary">GIS 地图</router-link>
+            <router-link to="/archive" class="btn btn-secondary">数字档案</router-link>
+            <router-link to="/screen" class="btn btn-secondary">三维大屏</router-link>
           </div>
         </div>
       </div>
@@ -131,7 +133,7 @@
                     </li>
                     <li>
                       <span class="list-num">02</span>
-                      <span>用地图与档案联动呈现非遗的空间分布、传播脉络与历史演变</span>
+                      <span>用地图与档案联动呈现样本位置、历史时期与古道示意走向</span>
                     </li>
                     <li>
                       <span class="list-num">03</span>
@@ -581,7 +583,7 @@ const researchContent = ref([
     title: '三维地形与场景辅助展示',
     type: 'screen',
     typeLabel: '展示层',
-    tasks: ['三维地形与非遗点位展示', '丝路古道三维可视化', '五市非遗数据大屏联动', '实景三维场景辅助展示']
+    tasks: ['三维地形与非遗点位展示', '丝路古道三维可视化', '五市非遗数据大屏联动', '三维场景辅助展示']
   }
 ])
 
@@ -591,7 +593,7 @@ const techRoute = ref([
   { title: '空间数据组织', desc: '为每条记录补充经纬度与所属行政区，形成可查询、可关联的空间记录结构。' },
   { title: '地理信息处理', desc: '按地市、类别、级别与历史时期进行分组统计，并将项目与丝路古道、黄河河道建立空间关联。' },
   { title: 'WebGIS 可视化', desc: '把空间记录组织为可交互的地图视图，并以 URL 保存筛选与选点状态，便于回访与分享。' },
-  { title: '数字档案与三维展示', desc: '以图文档案承载项目信息，并为地图与大屏提供三维地形与实景场景作为辅助。' }
+  { title: '数字档案与三维展示', desc: '以图文档案承载项目信息，并为地图与大屏提供三维地形与人物场景作为辅助。' }
 ])
 
 const techStack = ['Vue 3 + Vite', 'Vue Router', 'Leaflet', 'ECharts', 'Three.js', 'GeoJSON', '3D 高斯泼溅（SuperSplat）']
@@ -618,9 +620,9 @@ const innovations = ref([
     icon: 'cube-3d',
     title: '三维场景辅助展示',
     conventional: '平面地图难以表达地形起伏与实景空间，非遗项目常以图文形式呈现。',
-    approach: '在二维地图之外提供三维地形大屏与实景高斯泼溅场景，作为理解地貌与场景的辅助。',
+    approach: '在二维地图之外提供三维地形大屏与高斯泼溅场景，作为理解地貌与场景的辅助。',
     value: '补充平面地图缺失的地貌与场景信息，但不替代档案中的文字与图像记录。',
-    tags: ['三维地形', '实景场景', '辅助展示']
+    tags: ['三维地形', '人物场景', '辅助展示']
   }
 ])
 
@@ -690,9 +692,7 @@ const directionLabel = (id) => directionLabels[id] || '项目成果'
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  // 次按钮由 ghost 改为 secondary 后增加 2px 描边高度，
-  // 上边距同步减 2px，保持 Hero 总高不变（1440 下仍为 357px）
-  margin-top: calc(var(--space-6) - 2px);
+  margin-top: var(--space-6);
 }
 
 .hero-copy {
@@ -2254,7 +2254,8 @@ const directionLabel = (id) => directionLabels[id] || '项目成果'
   }
 
   .hero-actions {
-    flex-wrap: nowrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
     .btn {
       flex: 1 1 0;

@@ -16,9 +16,9 @@
             <p class="detail-eyebrow">
               <span class="detail-eyebrow__cat">{{ heritage.category }}</span>
               <span aria-hidden="true">·</span>
-              <span>{{ heritage.level }}</span>
+              <span>{{ heritage.level === '待核实' ? '地方文化资料 · 名录身份待核实' : heritage.level }}</span>
               <span aria-hidden="true">·</span>
-              <span>{{ heritage.period }}</span>
+              <span>年代标签 · {{ heritage.period }}</span>
             </p>
 
             <h1 class="detail-title">{{ heritage.name }}</h1>
@@ -26,7 +26,7 @@
             <p class="detail-meta">
               <span class="detail-meta__item">
                 <Icon icon="gis:poi" width="14" height="14" />
-                {{ heritage.city }} · {{ heritage.county }}
+                展示点 · {{ heritage.city }} · {{ heritage.county }}
               </span>
               <span v-if="heritage.inheritor" class="detail-meta__item">
                 <Icon icon="gis:map-user" width="14" height="14" />
@@ -34,7 +34,7 @@
               </span>
               <span class="detail-meta__item">
                 <Icon icon="gis:map-route" width="14" height="14" />
-                {{ heritage.routeRelation }}
+                线路标签 · {{ heritage.routeRelation }}
               </span>
             </p>
 
@@ -45,7 +45,14 @@
                 <Icon icon="gis:poi" width="17" height="17" />
                 在地图中定位
               </router-link>
-              <router-link to="/archive" class="btn btn-secondary">
+              <a v-if="sceneModels.length" href="#scene" class="btn btn-secondary" @click.prevent="jumpTo('scene')">
+                查看场景
+              </a>
+              <a v-if="artifactModels.length" href="#artifact" class="btn btn-secondary" @click.prevent="jumpTo('artifact')">
+                查看区域背景模型
+              </a>
+              <a href="#evidence" class="head-link" @click.prevent="jumpTo('evidence')">档案依据</a>
+              <router-link to="/archive" class="head-link">
                 返回档案列表
               </router-link>
             </div>
@@ -56,7 +63,7 @@
               type="button"
               class="head-figure__btn"
               :aria-label="`查看 ${heritage.name} 大图`"
-              @click="openLightbox(0)"
+              @click="openLightbox(-1)"
             >
               <HeritageImage
                 :src="heritage.coverImage"
@@ -67,7 +74,7 @@
               />
               <span class="head-figure__zoom">查看大图</span>
             </button>
-            <figcaption>{{ heritage.name }} · {{ heritage.county }}</figcaption>
+            <figcaption>封面图 · {{ heritage.evidence.imageCredit }}</figcaption>
           </figure>
         </div>
       </div>
@@ -80,10 +87,11 @@
           <section id="overview" class="d-section" data-reveal>
             <h2 class="d-title"><span class="d-title__no">01</span>项目概述</h2>
             <p class="prose prose--first">{{ heritage.overview }}</p>
+            <ArchiveEvidence :item="heritage" />
           </section>
 
           <section id="craft" class="d-section" data-reveal>
-            <h2 class="d-title"><span class="d-title__no">02</span>技艺特色</h2>
+            <h2 class="d-title"><span class="d-title__no">02</span>{{ heritage.id === 20 ? '民俗线索' : '技艺特色' }}</h2>
             <p class="prose">{{ heritage.craft }}</p>
 
             <div v-if="hasSteps" class="process-flow" aria-label="工艺流程">
@@ -112,12 +120,11 @@
           <section id="route" class="d-section" data-reveal>
             <h2 class="d-title"><span class="d-title__no">04</span>丝路关联</h2>
             <p class="route-fact">
-              <span class="route-fact__label">关联古道</span>
+              <span class="route-fact__label">线路标签</span>
               <strong>{{ heritage.routeRelation }}</strong>
             </p>
             <p class="prose">
-              该非遗项目位于{{ heritage.routeRelation }}沿线，是丝绸之路文化交流与传播的重要见证，
-              体现了东西方文化在宁夏地区的交融与发展。
+              {{ heritage.evidence.routeBasis }}
             </p>
             <router-link
               :to="{ path: '/map', query: { route: heritage.routeRelation } }"
@@ -127,15 +134,15 @@
             </router-link>
           </section>
 
-          <section v-if="sceneModels.length" id="scene" class="d-section" data-reveal>
+          <section v-if="sceneModels.length" id="scene" tabindex="-1" class="d-section" data-reveal>
             <h2 class="d-title"><span class="d-title__no">{{ sectionNo('scene') }}</span>场景展示</h2>
-            <p class="model-hint">可拖动环视、滚轮缩放，浏览实景扫描场景</p>
+            <p class="model-hint">{{ heritage.evidence.sceneNote }}</p>
             <ArtifactViewer :models="sceneModels" />
           </section>
 
-          <section v-if="artifactModels.length" id="artifact" class="d-section" data-reveal>
-            <h2 class="d-title"><span class="d-title__no">{{ sectionNo('artifact') }}</span>文物展示</h2>
-            <p class="model-hint">馆藏文物三维扫描，点击载入后可拖动旋转、滚轮缩放，查看器物细节</p>
+          <section v-if="artifactModels.length" id="artifact" tabindex="-1" class="d-section" data-reveal>
+            <h2 class="d-title"><span class="d-title__no">{{ sectionNo('artifact') }}</span>区域文化背景</h2>
+            <p class="model-hint">{{ heritage.evidence.sceneNote }}</p>
             <div class="artifact-grid">
               <article v-for="item in artifactModels" :key="item.url" class="artifact-card">
                 <ArtifactViewer :models="[item]" variant="card" />
@@ -153,6 +160,7 @@
               <span class="d-head-hint">点击图片查看大图 · 共 {{ heritage.gallery.length }} 张</span>
             </div>
 
+            <p class="model-hint">本组各图 · {{ heritage.evidence.imageCredit }}</p>
             <div class="gallery-grid" data-reveal-stagger>
               <button
                 v-for="(img, index) in heritage.gallery"
@@ -178,10 +186,10 @@
         <!-- ==================== 侧栏 ==================== -->
         <aside class="detail-side" data-reveal data-reveal-delay="120">
           <div class="side-card">
-            <h2 class="side-title">空间位置</h2>
+            <h2 class="side-title">空间位置 · 示意点</h2>
             <dl class="place-list">
               <div class="place-row">
-                <dt>所在地市</dt>
+                <dt>展示地市</dt>
                 <dd>{{ heritage.city }}</dd>
               </div>
               <div class="place-row">
@@ -193,7 +201,7 @@
                 <dd class="place-row__coord">{{ heritage.lng }}°E, {{ heritage.lat }}°N</dd>
               </div>
               <div class="place-row">
-                <dt>关联古道</dt>
+                <dt>线路标签</dt>
                 <dd>{{ heritage.routeRelation }}</dd>
               </div>
               <div class="place-row">
@@ -290,8 +298,8 @@
         <figure class="lightbox-figure">
           <img
             v-if="!lightboxFailed"
-            :src="heritage.gallery[lightboxIndex]"
-            :alt="`${heritage.name} 大图 ${lightboxIndex + 1}`"
+            :src="lightboxIndex === -1 ? heritage.coverImage : heritage.gallery[lightboxIndex]"
+            :alt="lightboxIndex === -1 ? `${heritage.name} 封面` : `${heritage.name} 大图 ${lightboxIndex + 1}`"
             @error="lightboxFailed = true"
           />
           <div v-else class="lightbox-failed" role="status">
@@ -299,7 +307,8 @@
             <span>大图加载失败，请稍后重试</span>
           </div>
           <figcaption>
-            {{ lightboxIndex + 1 }} / {{ heritage.gallery.length }} · {{ heritage.name }} · {{ heritage.county }}
+            {{ lightboxIndex === -1 ? '封面' : `${lightboxIndex + 1} / ${heritage.gallery.length}` }} · {{ heritage.name }}
+            <br />{{ heritage.evidence.imageCredit }}
           </figcaption>
         </figure>
         <button type="button" class="lightbox-nav next" aria-label="下一张" @click="shiftImage(1)">›</button>
@@ -313,6 +322,7 @@ import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch, defineAsync
 import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import HeritageImage from '../components/HeritageImage.vue'
+import ArchiveEvidence from '../components/ArchiveEvidence.vue'
 import { heritageData } from '../data/heritageData'
 
 // 三维查看器按需加载，避免查看器逻辑进入首屏主包
@@ -355,18 +365,19 @@ const sections = computed(() => {
   if (!heritage.value) return []
   const list = [
     { id: 'overview', label: '项目概述' },
-    { id: 'craft', label: '技艺特色' },
+    { id: 'craft', label: heritage.value.id === 20 ? '民俗线索' : '技艺特色' },
     { id: 'value', label: '文化价值与传承' },
     { id: 'route', label: '丝路关联' }
   ]
   if (sceneModels.value.length) list.push({ id: 'scene', label: '场景展示' })
-  if (artifactModels.value.length) list.push({ id: 'artifact', label: '文物展示' })
+  if (artifactModels.value.length) list.push({ id: 'artifact', label: '区域文化背景' })
   if (heritage.value.gallery.length) list.push({ id: 'gallery', label: '图集' })
+  list.splice(1, 0, { id: 'evidence', label: '档案依据' })
   return list
 })
 
 const sectionNo = (id) => {
-  const index = sections.value.findIndex((item) => item.id === id)
+  const index = sections.value.filter(item => item.id !== 'evidence').findIndex((item) => item.id === id)
   return index >= 0 ? String(index + 1).padStart(2, '0') : ''
 }
 
@@ -402,6 +413,7 @@ const goToDetail = (id) => {
 const jumpTo = (id) => {
   const target = document.getElementById(id)
   if (!target) return
+  target.focus({ preventScroll: true })
   const offset = window.innerWidth <= 768 ? 76 : 88
   const top = target.getBoundingClientRect().top + window.scrollY - offset
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -431,9 +443,10 @@ const closeLightbox = () => {
 }
 
 const shiftImage = (delta) => {
-  const len = heritage.value.gallery.length
+  // 封面以 -1 表示，轮播还包括全部图集照片。
+  const len = heritage.value.gallery.length + 1
   lightboxFailed.value = false
-  lightboxIndex.value = (lightboxIndex.value + delta + len) % len
+  lightboxIndex.value = (lightboxIndex.value + 1 + delta + len) % len - 1
 }
 
 const lightboxFocusables = () => {
@@ -565,7 +578,7 @@ onBeforeUnmount(() => {
   align-items: center;
 
   @media (max-width: 900px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
   }
 }
@@ -639,6 +652,32 @@ onBeforeUnmount(() => {
   gap: var(--space-3);
 }
 
+.head-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+  .head-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+
+    .btn {
+      padding-inline: 6px;
+      font-size: 0.9rem;
+      white-space: normal;
+      text-align: center;
+    }
+
+    .head-link { justify-content: center; }
+  }
+}
+
 .head-figure {
   margin: 0;
 
@@ -703,7 +742,7 @@ onBeforeUnmount(() => {
   align-items: start;
 
   @media (max-width: 992px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-8);
   }
 }

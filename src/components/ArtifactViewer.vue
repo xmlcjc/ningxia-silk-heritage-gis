@@ -21,19 +21,7 @@
       </div>
 
       <!-- 载入后：SuperSplat 查看器 -->
-      <iframe
-        v-else
-        class="av-frame"
-        :src="frameSrc"
-        :title="`${noun}展示`"
-        allow="fullscreen"
-        @load="frameLoading = false"
-      />
-
-      <div v-if="live && frameLoading" class="av-loading">
-        <span class="av-spinner" aria-hidden="true"></span>
-        <span>正在载入{{ noun }}数据…</span>
-      </div>
+      <SceneFrame v-else class="av-frame" :src="frameSrc" :title="`${noun}展示`" />
     </div>
 
     <!-- 同条目多模型切换 -->
@@ -58,7 +46,8 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import SceneFrame from './SceneFrame.vue'
 import { Icon } from '@iconify/vue'
 
 const props = defineProps({
@@ -70,7 +59,6 @@ const props = defineProps({
 
 const activeIndex = ref(0)
 const live = ref(false)
-const frameLoading = ref(false)
 // 文案随展示场景切换：场景展示 / 文物展示
 const noun = computed(() => (props.variant === 'card' ? '文物' : '场景'))
 const webglOk = ref(true)
@@ -99,7 +87,6 @@ const frameSrc = computed(() => {
 })
 
 const launch = () => {
-  frameLoading.value = true
   live.value = true
 }
 
@@ -107,14 +94,14 @@ const selectModel = (index) => {
   if (index === activeIndex.value) return
   activeIndex.value = index
   posterFailed.value = false
-  // 已载入时切换模型 -> 重新请求查看器
-  if (live.value) frameLoading.value = true
 }
 
 const detectWebgl = () => {
   try {
     const canvas = document.createElement('canvas')
-    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'))
+    const gl = canvas.getContext('webgl2')
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    return !!gl
   } catch {
     return false
   }
@@ -125,8 +112,9 @@ onMounted(() => {
   reduceMotion.value = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 })
 
-// 卸载时销毁 iframe，释放 WebGL 上下文与显存
-onBeforeUnmount(() => {
+watch(() => props.models[0]?.url, () => {
+  activeIndex.value = 0
+  posterFailed.value = false
   live.value = false
 })
 </script>
@@ -235,33 +223,7 @@ onBeforeUnmount(() => {
   display: block;
 }
 
-.av-loading {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  background: rgba(23, 18, 16, 0.9);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 14px;
-}
-
-.av-spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid rgba(240, 192, 64, 0.3);
-  border-top-color: var(--color-secondary);
-  border-radius: 50%;
-  animation: av-spin 0.8s linear infinite;
-}
-
-@keyframes av-spin {
-  to { transform: rotate(360deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .av-spinner { animation-duration: 2.4s; }
   .av-launch:hover { transform: none; }
 }
 

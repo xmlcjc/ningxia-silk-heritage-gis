@@ -16,12 +16,12 @@ const BACKGROUND = [0.086, 0.071, 0.063]
 // 模型为「照片转 3DGS」的场景扫描，点云位于拍摄相机坐标系（相机在原点看向 +Z），
 // 仅在拍摄视角附近可信，因此初始相机必须复现原图视角，否则会露出空洞产生伪 3D 感。
 // - position：拍摄相机位置（原点）
-// - target：点云包围盒中心（偏离光轴不到 10°，透视仍贴合原图且构图居中）
+// - target：从原点微调俯仰角，在 16:10 档案窗口中保留人物头顶和动作空间
 // - fov：由源 .ply 内参 fy 与图像高度反算的原图垂直 FOV（2*atan(h/2/fy)）
 const MODEL_VIEWS = {
-  'helanyan.sog': { position: [0, 0, 0], target: [-1.146, -6.721, 45.057], fov: 43.6 },
-  'huihuaer-a.sog': { position: [0, 0, 0], target: [-1.554, -5.93, 67.18], fov: 43.6 },
-  'huihuaer-b.sog': { position: [0, 0, 0], target: [-1.351, -7.365, 52.623], fov: 39.6 },
+  'helanyan.sog': { position: [0, 0, 0], target: [-1.146, -2, 45.057], fov: 43.6 },
+  'huihuaer-a.sog': { position: [0, 0, 0], target: [-1.554, 5.5, 67.18], fov: 43.6 },
+  'huihuaer-b.sog': { position: [0, 0, 0], target: [-1.351, -5.4, 52.623], fov: 39.6 },
 }
 
 if (!existsSync(src)) {

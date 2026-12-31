@@ -4,14 +4,13 @@
     <header class="archive-head">
       <div class="container" data-reveal-stagger>
         <p class="arch-eyebrow"><span class="arch-eyebrow__no">02</span>数字档案 · HERITAGE ARCHIVE</p>
-        <h1 class="arch-title">宁夏丝路非物质文化遗产</h1>
+        <h1 class="arch-title">宁夏丝路非遗档案</h1>
         <p class="arch-lead">
-          按遗产类别、所在地市与历史时期编目，收录宁夏境内与丝绸之路相关的代表性非遗项目。
-          每一项档案都保留它的技艺脉络、文化记忆与地图位置。
+          按类别、地市和时期查找本站选录样本。名录出处与待核事项见各条档案。
         </p>
         <dl class="arch-stats">
           <div class="arch-stat">
-            <dt>收录项目</dt>
+            <dt>选录样本</dt>
             <dd><strong>{{ heritageData.length }}</strong><span>项</span></dd>
           </div>
           <div class="arch-stat">
@@ -54,7 +53,7 @@
           <div class="tools-search">
             <el-input
               v-model="searchKeyword"
-              placeholder="搜索项目名称或简介"
+              placeholder="搜索项目名、名录名或简介"
               clearable
               class="search-input"
               aria-label="搜索非遗项目"
@@ -220,14 +219,16 @@ const filteredData = computed(() => {
   const keyword = searchKeyword.value.trim()
   let data = heritageData.filter((item) => {
     const matchKeyword = !keyword || item.name.includes(keyword) || item.intro.includes(keyword)
+      || item.evidence?.officialName?.includes(keyword)
     const matchCategory = !filterCategory.value || item.category === filterCategory.value
     const matchCity = !filterCity.value || item.city === filterCity.value
     const matchPeriod = !filterPeriod.value || item.period === filterPeriod.value
     return matchKeyword && matchCategory && matchCity && matchPeriod
   })
 
-  // 保护级别排序：国家级 → 自治区级 → 市级（基于真实 level 字段，同级保持数据原顺序）
-  const levelRank = (level) => (level?.includes('国家级') ? 0 : level?.includes('自治区级') ? 1 : 2)
+  // 未核实的条目独立排在已确认级别之后。
+  const ranks = { 国家级: 0, 自治区级: 1, 市级: 2 }
+  const levelRank = level => ranks[level] ?? 3
 
   if (sortBy.value === 'city') {
     data = [...data].sort((a, b) => a.city.localeCompare(b.city))
@@ -286,7 +287,7 @@ const emptyHint = computed(() => {
 const levelKey = (level) => {
   if (level?.includes('国家级')) return 'national'
   if (level?.includes('自治区级')) return 'regional'
-  return 'municipal'
+  return level === '市级' ? 'municipal' : 'pending'
 }
 
 const setCategory = (value) => {
@@ -396,8 +397,7 @@ watch(totalPages, (pages) => {
 // 页头
 // ============================================
 .archive-head {
-  // 内容页 Hero 统一留白与光晕（main.scss --hero-pad-* / --hero-glow）
-  padding: var(--hero-pad-top) 0 var(--hero-pad-bottom);
+  padding: clamp(20px, 2.2vw, 32px) 0;
   background:
     var(--hero-glow),
     var(--hero-surface);
@@ -427,7 +427,7 @@ watch(totalPages, (pages) => {
 .arch-title {
   margin: 0 0 var(--space-4);
   font-family: var(--font-title);
-  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  font-size: clamp(1.75rem, 3.4vw, 2.85rem);
   font-weight: 400;
   line-height: var(--leading-tight);
   letter-spacing: 0.02em;
@@ -435,7 +435,6 @@ watch(totalPages, (pages) => {
   // 11 字长标题在窄屏换行时避免单字孤行（渐进增强）
   text-wrap: balance;
 
-  // 移动端 H1：字号由 clamp 下限 2.2rem 接管，此处只统一行高与字距
   @media (max-width: 768px) {
     line-height: 1.2;
     letter-spacing: 0.02em;
@@ -443,7 +442,7 @@ watch(totalPages, (pages) => {
 }
 
 .arch-lead {
-  max-width: 62ch;
+  max-width: 48em;
   margin: 0;
   font-size: var(--text-body-lg);
   line-height: var(--leading-relaxed);
@@ -454,8 +453,8 @@ watch(totalPages, (pages) => {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
-  margin: var(--space-8) 0 0;
-  padding-top: var(--space-6);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
   border-top: 1px solid var(--color-border-light);
 
   @media (max-width: 768px) {
@@ -465,8 +464,8 @@ watch(totalPages, (pages) => {
 
 .arch-stat {
   display: flex;
-  flex-direction: column-reverse;
-  gap: var(--space-1);
+  align-items: baseline;
+  gap: var(--space-2);
 
   dt {
     font-size: var(--text-caption);
@@ -499,7 +498,7 @@ watch(totalPages, (pages) => {
 // 主体
 // ============================================
 .archive-main {
-  padding: var(--space-8) 0 var(--space-20);
+  padding: var(--space-5, 20px) 0 var(--space-20);
 
   @media (max-width: 768px) {
     padding: var(--space-6) 0 var(--space-16);
@@ -681,7 +680,7 @@ watch(totalPages, (pages) => {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin: var(--space-6) 0 var(--space-6);
+  margin: var(--space-4) 0;
 }
 
 .result-count {
@@ -848,6 +847,11 @@ watch(totalPages, (pages) => {
       .h-card__level-dot {
         background: var(--level-regional);
       }
+    }
+
+    &.is-pending {
+      color: #434e50;
+      .h-card__level-dot { background: #6d7676; }
     }
 
     &.is-municipal {
@@ -1060,6 +1064,11 @@ watch(totalPages, (pages) => {
 }
 
 @media (max-width: 640px) {
+  .arch-eyebrow { margin-bottom: var(--space-2); }
+  .arch-title { margin-bottom: var(--space-2); }
+  .arch-stat { flex-direction: column-reverse; gap: var(--space-1); }
+  .arch-lead { font-size: var(--text-body-sm); }
+  .arch-stats { gap: var(--space-4); }
   .tools-filters {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1085,8 +1094,16 @@ watch(totalPages, (pages) => {
     grid-template-columns: 1fr;
   }
 
-  .h-card__body {
-    padding: var(--space-4);
+  .h-card {
+    display: grid;
+    grid-template-columns: 34% minmax(0, 1fr);
+    &__media :deep(.h-image) { position: absolute; inset: 0; }
+    &__level { top: 6px; left: 6px; padding: 3px 6px; }
+    &__body { padding: var(--space-3); }
+    &__title { font-size: 1.12rem; }
+    &__excerpt { font-size: 13px; line-height: 1.6; }
+    &__more { display: none; }
+    &__loc { white-space: normal; }
   }
 }
 
