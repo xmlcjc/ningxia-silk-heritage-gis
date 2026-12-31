@@ -21,7 +21,7 @@
 - **三维引擎**：Three.js —— 卫星影像 + 高程位移的 3D 地形、市域边界、丝路古道与三维数据大屏
 - **数据可视化**：ECharts
 - **样式**：SCSS
-- **自托管字体**：fontTools（pyftsubset）按全站字符集子集化为 woff2，加载零外链
+- **自托管字体**：fontTools 生成本地 WOFF2 子集，缺字沿用 Noto 与系统字体回退
 
 ## 视觉与字体（方案A·墨韵丝路）
 
@@ -33,7 +33,11 @@
 | 印章 | 峄山碑篆体 | 首页 Hero 右上角朱砂印「丝」 |
 | 英文 | Georgia | 英文展示文字 |
 
-四款中文字体位于 `public/fonts/`（子集化 woff2，共约 1.3 MB），`index.html` 预加载，缺字自动回退至 Noto Serif SC。字体文件来源于 [dengcao/free-fonts](https://github.com/dengcao/free-fonts) 等免费字体，**商用部署前请自行核查各字体授权条款**。
+四款中文字体的原有 WOFF2 文件位于 `public/fonts/`，合计约 2.14 MiB。首页、档案、地图和大屏使用的常用字另存为三份 `*-primary.woff2`。入口仅预加载约 44 KiB 的标题字，浏览器按实际用字加载正文、副标题及扩展字形。
+
+维护常用字时更新 `scripts/font-chars.json`，在已安装 fontTools 和 Brotli 的 Python 环境中运行 `python scripts/subset-fonts.py`，同时更新三份字体与 `src/styles/_fonts.scss`。常规构建直接使用生成结果，无需 Python。
+
+字体文件来源于 [dengcao/free-fonts](https://github.com/dengcao/free-fonts) 等免费字体，**商用部署前请自行核查各字体授权条款**。
 
 ### 站点 Logo 与图标
 
@@ -50,7 +54,7 @@ ningxia-silk-heritage-gis/
 │   │   ├── LayoutHeader.vue   # 顶部导航
 │   │   ├── LayoutFooter.vue   # 页脚
 │   │   ├── ArtifactViewer.vue # 实景三维场景（3D 高斯泼溅）查看器
-│   │   └── ArtifactModel.vue  # 器物三维预览（自动转盘 · Poly Haven CC0 模型）
+│   │   └── ArtifactModel.vue  # 器物三维预览组件（预留）
 │   ├── pages/                 # 页面组件
 │   │   ├── Home.vue           # 首页
 │   │   ├── Project.vue        # 项目概况
@@ -64,7 +68,7 @@ ningxia-silk-heritage-gis/
 │   ├── data/
 │   │   ├── heritageData.js            # 非遗图文数据、古道、三维模型索引
 │   │   ├── yellow-river.geo.json      # 黄河宁夏段干流中心线
-│   │   ├── artifactModels.js          # 器物模型映射（按类别配 Poly Haven CC0 模型）
+│   │   ├── artifactModels.js          # 器物模型对应关系（当前停用）
 │   │   ├── ningxia-neighbors.geo.json # 邻省（甘肃/内蒙古/陕西）行政边界（OpenStreetMap）
 │   │   └── project/                   # 项目概况单一数据层
 │   │       ├── projectMeta.js         # 项目名称、定位、联系方式
@@ -88,8 +92,8 @@ ningxia-silk-heritage-gis/
 │   └── sync-viewer.mjs            # 三维查看器静态资源同步（predev/prebuild 自动执行）
 ├── public/
 │   ├── heritage/              # 20 个项目的压缩照片（封面/缩略图/图集）
-│   ├── models/                # 实景三维场景（照片转 3DGS 压缩为 .sog，共 3 件）
-│   │   └── polyhaven/         # 器物三维预览模型（Poly Haven CC0，gltf + 贴图）
+│   ├── models/                # 5 个 .sog 文件，含 3 个场景与 2 个区域文化背景模型
+│   │   └── polyhaven/         # 停用的通用器物源文件，构建时排除
 │   ├── fonts/                 # 方案A 自托管子集字体（woff2）
 │   ├── logo.svg / logo-gold.svg # 八角罗盘徽章 Logo（墨版 / 鎏金版）
 │   ├── robots.txt / sitemap.xml # 搜索引擎抓取与站点地图
@@ -128,7 +132,7 @@ ningxia-silk-heritage-gis/
 - 打印时自动隐藏导航、筛选与工具栏，保留地图、图例、比例尺与数据来源说明，并等待瓦片加载完成后再输出
 - 支持地图视图 / 列表视图切换：标记弹窗顶部带项目缩略图；列表视图以缩略图、等级徽章与标签胶囊呈现，点击列表项弹出左图右文的快速预览弹窗
 - 支持从非遗详情页深链直达（`/map?id=..&lng=..&lat=..&zoom=12`），地图自动飞行到项目坐标并弹开信息气泡
-- 选中态与 URL 双向同步（`router.push` 写入 `id`/`city`/`route` 参数），浏览器前进 / 后退可逐级回退选中态；同路由仅参数变化时不重置页面滚动，点击列表项或标记不会把页面跳回顶部
+- 地图与大屏在 URL 中保留项目、地市、古道、类别、级别和时期，地图还记录关键词与时间轴开关。选中项目、地市或古道会新增历史记录，输入和回放更新当前记录。前进、后退和刷新时只恢复符合筛选的详情
 
 ### 三维数据大屏（`/screen`）
 全屏沉浸式数据大屏，采用赭石·鎏金·宣纸暖色调，初始 45° 俯视、上北下南：
@@ -137,14 +141,14 @@ ningxia-silk-heritage-gis/
 - 周边省级行政区参照层（甘肃 / 内蒙古 / 陕西），以圆盘边界裁切并径向淡出；参照层填充与省界线统一贴合 DEM 地形，与宁夏五市省界无缝衔接；省名锚点经"点在多边形内"校验落在真实省界内；可一键隐藏切换为仅看宁夏
 - 五地市行政边界贴地渲染，市名 Sprite 标签始终面向相机；鼠标悬停时市域鎏金、边界**单点脉冲流光**（沿边界匀速跑动一个亮点）；点击相机 45° 飞行聚焦
 - 4 条丝路古道（萧关道、环灵道、长安西域道、灵州道三段）以 Catmull-Rom 平滑曲线 + 贴地流光管线呈现，各配主题色名称标牌；支持点击聚焦，聚焦后右栏名录、环形图、年代图、地市柱图自动联动（沿线项目收敛、柱图高亮）
-- 20 项非遗点位立体标注，支持鼠标悬停提示与点击查看；点击标记弹出项目详情卡片，含 3DGS 实景场景的条目内嵌三维查看，其余条目按类别映射展示 Poly Haven CC0 器物模型的自动转盘预览
+- 20 项非遗点位立体标注，支持鼠标悬停提示与点击查看；点击标记弹出项目详情卡片，有场景预览的条目内嵌三维查看，区域文化背景模型从完整档案进入。没有对应模型的条目保留文字提示
 - 右下角图例、返回主站；组件卸载时自动释放 Three.js 几何体 / 材质 / 纹理与 ECharts 实例
 - **减少动态效果**：系统开启「减少动态效果」时冻结星尘、流光、脉冲环与飞行线路，ECharts 关闭动画，同时保留 rAF 与全部交互；运行时切换偏好即时生效
 - **移动端数据抽屉**：左/右栏可通过顶栏按钮切换，配半透明遮罩、44px 关闭按钮，支持 Esc 关闭、点击遮罩关闭，关闭后焦点返回触发按钮；1024 横屏默认展开左栏，首屏即可看到统计数据
 - 三个 ECharts 图表均提供屏幕阅读器可读的文本摘要，左右面板带 `aria-label`，展开状态通过 `aria-expanded` / `aria-controls` 同步
 
 ### 数字档案
-关键词搜索、多维筛选、分页浏览；档案卡片展示真实项目照片，点击进入非遗详情。
+全站搜索和数字档案共用检索字段，支持名称、名录名、类别、地市、区县、级别、时期、简介与标签。全站浮层最多列出 8 条，档案每页展示 12 条。越界页码自动校正至有效范围。
 
 ### 非遗详情
 叙事式图文排版：项目概述首字下沉、技艺特色以工序流程节点串联、文化价值与传承、丝路关联；**场景展示**区块可交互浏览实景扫描场景；图集为「首图铺满 + 两列网格」布局，点击进入灯箱查看大图（支持左右方向键循环切换、ESC 关闭）。另含传承人、地理坐标、关联古道、地图定位侧栏、相关项目推荐与上一项 / 下一项导航。
@@ -184,7 +188,12 @@ npm run build
 
 # 本地预览生产版本
 npm run preview
+
+# 单元测试、构建和浏览器回归（档案、地图、路由、三维加载和故障恢复）
+npm run test:all
 ```
+
+浏览器回归使用独立的临时配置，默认查找本机 Chrome、Edge 或 Chromium，也可通过 `CHROME_PATH` 指定可执行文件。已有生产构建时可单独运行 `npm run test:browser`。无 WebGL 2 时验证降级提示，完整模型加载与重试需在支持 WebGL 2 的环境中测试。
 
 > 街道底图使用天地图服务，如需替换可在 `src/pages/Map.vue` 中更换为自己的天地图浏览器端 key。影像和地形底图不需要地图服务 key。
 
@@ -199,8 +208,8 @@ npm run preview
 - 4 条丝路古道坐标（灵州道含主线、南线、北线三段）
 - 黄河宁夏段干流中心线取自 [OpenStreetMap 黄河关系](https://www.openstreetmap.org/relation/171843) 的主河道，按本项目宁夏边界取入境至出境的连续段。© OpenStreetMap contributors，[ODbL 1.0](https://www.openstreetmap.org/copyright)
 - 类别、地市、时期、等级等字典数据
-- 3 件实景三维场景索引（详见下方「三维场景模型」）
-- 器物三维预览模型映射（`src/data/artifactModels.js`，按非遗类别关联 `public/models/polyhaven/` 下的 Poly Haven CC0 模型）
+- 3 件场景与 2 件区域文化背景模型索引。青铜峡黄河祭祀（id 20）档案中的李元昊、郭守敬模型用于介绍区域文化背景
+- `src/data/artifactModels.js` 已停用通用器物映射。`public/models/polyhaven/` 下的 8 套源文件保留供台账核对，Vite 生产构建排除此目录
 
 三维大屏、首页与 GIS 地图所用的五地市行政边界（`src/assets/ningxia-cities.json`、`src/data/ningxia-cities.geo.json`）、自治区轮廓（`src/assets/ningxia-outline.json`）及邻省参照层（`src/data/ningxia-neighbors.geo.json`）均取自 OpenStreetMap 行政区 relation，由 `scripts/fetch-osm-boundaries.mjs` 抓取、拼接并在生成阶段将邻省几何裁剪到宁夏周边后输出，`scripts/build-ningxia-textures.mjs` 负责生成上述四个文件。地形纹理（卫星影像 / SRTM 高程 / 法线，位于 `src/assets/textures/`）按自治区轮廓做了透明遮罩裁剪。
 

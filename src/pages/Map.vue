@@ -78,13 +78,13 @@
 
           <!-- 筛选条件 -->
           <section class="panel-section" :class="{ 'is-open': openSections.filters }">
-            <button class="panel-section-head" :aria-expanded="openSections.filters" @click="toggleSection('filters')">
+            <button class="panel-section-head" :aria-expanded="openSections.filters" @click="toggleSection('filters', $event)">
               <Icon class="icon" icon="gis:map-bookmark" width="16" height="16" />
               <span class="panel-section-title">筛选条件</span>
               <span class="section-state">{{ activeFilterCount ? activeFilterCount + ' 项已选' : '全部' }}</span>
               <span class="section-chevron">▾</span>
             </button>
-            <div class="section-collapse" :class="{ collapsed: !openSections.filters }">
+            <div class="section-collapse" :inert="!openSections.filters" :class="{ collapsed: !openSections.filters }">
               <div class="section-collapse-inner">
                 <div class="filter-section">
                   <div class="filter-group">
@@ -125,7 +125,8 @@
                       历史时期
                     </label>
                     <el-select
-                      v-model="filters.period"
+                      :model-value="filters.period"
+                      @update:model-value="setPeriod($event)"
                       placeholder="选择时期"
                       aria-label="按历史时期筛选"
                       clearable
@@ -163,13 +164,13 @@
 
           <!-- 图层控制 -->
           <section class="panel-section" :class="{ 'is-open': openSections.layers }">
-            <button class="panel-section-head" :aria-expanded="openSections.layers" @click="toggleSection('layers')">
+            <button class="panel-section-head" :aria-expanded="openSections.layers" @click="toggleSection('layers', $event)">
               <Icon class="icon" icon="gis:layers" width="16" height="16" />
               <span class="panel-section-title">图层控制</span>
               <span class="section-state">{{ activeLayerCount }} / 5 开启</span>
               <span class="section-chevron">▾</span>
             </button>
-            <div class="section-collapse" :class="{ collapsed: !openSections.layers }">
+            <div class="section-collapse" :inert="!openSections.layers" :class="{ collapsed: !openSections.layers }">
               <div class="section-collapse-inner">
                 <div class="layer-list">
                   <label
@@ -198,13 +199,13 @@
 
           <!-- 时间轴 -->
           <section class="panel-section" :class="{ 'is-open': openSections.timeline }">
-            <button class="panel-section-head" :aria-expanded="openSections.timeline" @click="toggleSection('timeline')">
+            <button class="panel-section-head" :aria-expanded="openSections.timeline" @click="toggleSection('timeline', $event)">
               <Icon class="icon" icon="gis:map-time" width="16" height="16" />
               <span class="panel-section-title">时期分布</span>
               <span class="section-state">{{ currentPeriod }}<template v-if="timePeriodEnabled"> · 筛选中</template></span>
               <span class="section-chevron">▾</span>
             </button>
-            <div class="section-collapse" :class="{ collapsed: !openSections.timeline }">
+            <div class="section-collapse" :inert="!openSections.timeline" :class="{ collapsed: !openSections.timeline }">
               <div class="section-collapse-inner">
                 <div class="timeline-toolbar">
                   <button
@@ -231,17 +232,17 @@
                 <div class="timeline-wrapper">
                   <input
                     type="range"
-                    v-model="timeValue"
+                    :value="timeValue"
                     min="0"
-                    max="4"
+                    :max="periodMap.length - 1"
                     step="1"
                     class="timeline-slider"
                     :aria-label="'时期分布：' + currentPeriod"
                     @input="onTimeInput"
                   />
                   <div class="timeline-marks">
-                    <span v-for="(label, index) in timeMarks" :key="index"
-                          :class="{ active: parseInt(timeValue) === index }">
+                    <span v-for="(label, index) in periodMap" :key="index"
+                          :class="{ active: timeValue === index }">
                       {{ label }}
                     </span>
                   </div>
@@ -257,7 +258,7 @@
 
         <!-- 移动端抽屉遮罩 -->
         <transition name="fade">
-          <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false"></div>
+          <div v-if="sidebarOpen" class="sidebar-backdrop" @click="toggleSidebar"></div>
         </transition>
 
         <!-- 地图主区域 -->
@@ -665,6 +666,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import gisIconData from 'virtual:gis-icons'
 import L from 'leaflet'
+import { readMapFilters, syncMapQuery } from '../utils/mapQuery'
 import { groupMapMarkers } from '../utils/groupMapMarkers'
 import * as echarts from '@/utils/charts'
 import { heritageData, categories, cities, periods, levels, silkRoadRoutes } from '../data/heritageData'
@@ -878,8 +880,7 @@ const sidePanelVisible = computed(() =>
   isMobileLayout.value ? sidebarOpen.value : !sidebarCollapsed.value
 )
 
-const timeMarks = { 0: '汉唐', 1: '宋元', 2: '明清', 3: '近现代', 4: '当代' }
-const periodMap = ['汉唐', '宋元', '明清', '近现代', '当代']
+const periodMap = periods.slice(1)
 const currentPeriod = computed(() => periodMap[timeValue.value])
 
 // 筛选数据（支持时间轴）
@@ -1163,7 +1164,7 @@ const initMap = () => {
       fitAllMarkers()
     }
     urlSyncReady = true
-    writeUrl()
+    writeUrl(true)
 
     // 图标尺寸固定，点位间距随缩放改变。平移不改变相对间距。
     leafletMap.on('zoomend', () => renderMarkers(filteredData.value, false))
@@ -1443,7 +1444,7 @@ const applyDeepLink = () => {
   const { lng, lat, zoom, id } = route.query
   const hasCoord = lng !== undefined && lat !== undefined && lng !== '' && lat !== ''
   if (!hasCoord && !id) return
-  const item = id ? heritageData.find(d => String(d.id) === String(id)) : null
+  const item = id ? filteredData.value.find(d => String(d.id) === String(id)) : null
   const targetLng = hasCoord ? Number(lng) : item?.lng
   const targetLat = hasCoord ? Number(lat) : item?.lat
   if (targetLng === undefined || targetLat === undefined || Number.isNaN(targetLng) || Number.isNaN(targetLat)) return
@@ -1874,40 +1875,26 @@ const togglePlay = () => {
     stopPlay()
     return
   }
-  if (timeValue.value !== 0) timeValue.value = 0  // 每次播放均从汉唐开始完整演示
-  timePeriodEnabled.value = true
-  filters.value.period = currentPeriod.value  // 播放同时把时期筛选取值同步给下拉，保持二者一致
+  setPeriod(periodMap[0], 'timeline')
   playing.value = true
   playTimer = setInterval(() => {
-    if (timeValue.value >= 4) {
-      stopPlay()
-      return
-    }
-    timeValue.value += 1
+    const next = periodMap[timeValue.value + 1]
+    if (next) setPeriod(next, 'playback')
+    else stopPlay()
   }, 1400)
 }
 
-// ========== 时间轴筛选开关 ==========
-// 用户拖动滑块（含键盘方向键）→ 开启时间轴筛选并写入时期筛选值；
-// 程序化改变 timeValue（播放推进 / resetFilters）不触发 @input，避免误开启
-const onTimeInput = (e) => {
-  const v = Number(e.target.value)
-  timeValue.value = v
-  timePeriodEnabled.value = true
-  filters.value.period = periodMap[v]
+// 手动切换时期会停止回放。时间轴、图表和下拉框共用同一个筛选值。
+function setPeriod(period, source = 'manual') {
+  if (source !== 'playback') stopPlay()
+  const index = periodMap.indexOf(period)
+  if (index >= 0) timeValue.value = index
+  timePeriodEnabled.value = source !== 'manual' && index >= 0
+  filters.value.period = index >= 0 ? period : ''
 }
 
-const toggleTimeFilter = () => {
-  if (timePeriodEnabled.value) {
-    // 关闭时间轴筛选：解除时期过滤并停止播放，结果恢复为未按时期筛选
-    timePeriodEnabled.value = false
-    filters.value.period = ''
-    stopPlay()
-  } else {
-    timePeriodEnabled.value = true
-    filters.value.period = currentPeriod.value
-  }
-}
+const onTimeInput = e => setPeriod(periodMap[Number(e.target.value)], 'timeline')
+const toggleTimeFilter = () => setPeriod(timePeriodEnabled.value ? '' : currentPeriod.value, 'timeline')
 
 // ========== 交互式测距 ==========
 let measurePts = []
@@ -1991,16 +1978,17 @@ const onKeydown = (e) => {
 }
 
 // ========== 跨页联动（地图 ↔ 三维大屏） ==========
-// 页面挂载时从全局状态恢复上一页留下的选中态（模块单例在路由切换后仍存活）
+function applyFilters(query, fallback) {
+  const { route: routeName, period, ...fields } = readMapFilters(query, fallback)
+  Object.assign(filters.value, fields)
+  searchKeyword.value = typeof query.q === 'string' ? query.q : ''
+  const timeline = query.timeline === '1'
+  if (period !== filters.value.period || timeline !== timePeriodEnabled.value) setPeriod(period, timeline ? 'timeline' : 'manual')
+  return routeName
+}
+
 onMounted(() => {
-  // URL 查询参数优先（可分享的深链），其次全局选中态（SPA 跨页带入）
-  const explicit = route.query.route || route.query.id || route.query.city || route.query.lng
-  const city = route.query.city || (!explicit && globalSelection.city)
-  const routeName = route.query.route || (!explicit && globalSelection.route)
-  initialState = { city, routeName }
-  if (city) {
-    filters.value.city = city
-  }
+  initialState = { routeName: applyFilters(route.query, globalSelection) }
 })
 
 // 本地筛选变化时写回全局状态（syncGlobalSelection 幂等，仅值变化才写）
@@ -2025,49 +2013,35 @@ watch(() => [globalSelection.city, globalSelection.route], ([c, r]) => {
   }
 })
 
-// ---- URL 状态化：?city=&route=&id=（可分享链接，浏览器前进/后退可回退） ----
-// 双向同步以"值相等即跳过"的幂等比较打断 state→URL→state 的循环
-const writeUrl = () => {
-  if (!urlSyncReady) return
-  const next = { ...route.query }
-  delete next.city; delete next.route; delete next.id
-  if (filters.value.city) next.city = filters.value.city
-  if (focusedRoute.value?.name) next.route = focusedRoute.value.name
-  if (selectedItem.value?.id) next.id = String(selectedItem.value.id)
-  const cur = route.query
-  if (cur.id && cur.id !== next.id) {
-    delete next.lng
-    delete next.lat
-    delete next.zoom
-  }
-  if ((cur.city || '') === (next.city || '') &&
-      (cur.route || '') === (next.route || '') &&
-      (cur.id || '') === (next.id || '')) return
-  // 用 push 而非 replace：每次选中态变化都是一个历史记录，浏览器后退即可逐级回退选中态
-  router.push({ query: next })
+// 在筛选结果及详情同步后写回，避免保留已失效的 id。
+const queryState = computed(() => ({
+  ...filters.value,
+  q: searchKeyword.value,
+  timeline: timePeriodEnabled.value ? '1' : '',
+  route: focusedRoute.value?.name,
+  id: selectedItem.value?.id
+}))
+function writeUrl(replace = false) {
+  if (urlSyncReady && route.name === 'Map') syncMapQuery(router, route, queryState.value, replace)
 }
-watch([() => filters.value.city, () => focusedRoute.value?.name, () => selectedItem.value?.id], writeUrl)
+watch(queryState, () => writeUrl(), { flush: 'post' })
 
-// 前进/后退或直接粘贴带参数的链接 → 应用到本地状态
-watch([() => route.query.city, () => route.query.route, () => route.query.id], ([c, r, id]) => {
-  if (!urlSyncReady) return
-  const city = c || ''
-  const routeName = r || ''
-  const itemId = id === undefined ? '' : String(id)
-  if ((filters.value.city || '') !== city) {
-    filters.value.city = city
-    if (!itemId) setTimeout(() => fitAllMarkers(), 150)
-  }
+watch(() => route.query, query => {
+  if (!urlSyncReady || route.name !== 'Map') return
+  const oldCity = filters.value.city
+  const routeName = applyFilters(query)
+  const item = filteredData.value.find(d => String(d.id) === query.id) || null
   if ((focusedRoute.value?.name || '') !== routeName) {
-    const target = routeName ? silkRoadRoutes.find(x => x.name === routeName) : null
-    if (target) focusRoute(target)
+    const target = silkRoadRoutes.find(x => x.name === routeName)
+    if (target) focusRoute(target, { moveMap: !item })
     else if (focusedRoute.value) exitFocus()
   }
-  if (String(selectedItem.value?.id || '') !== itemId) {
-    const item = itemId ? heritageData.find(d => String(d.id) === itemId) : null
+  if (selectedItem.value?.id !== item?.id) {
     selectedItem.value = item
     if (item) flyToView(mapLatLng(item.lng, item.lat), 12, 0.8)
   }
+  if (!item && oldCity !== filters.value.city) nextTick(() => fitAllMarkers())
+  writeUrl(true)
 })
 
 // ========== 筛选 / 图层 / 时间轴 联动 ==========
@@ -2078,11 +2052,6 @@ watch(filteredData, (newData) => {
   renderCharts()
   renderChoropleth()  // 行政区填色同步当前筛选口径
 }, { deep: true })
-
-// 时间轴数值变化（播放自动推进或程序化复位）→ 仅在筛选开启时同步时期筛选值
-watch(timeValue, () => {
-  if (timePeriodEnabled.value) filters.value.period = currentPeriod.value
-})
 
 watch([
   () => layers.value.heritage,
@@ -2240,9 +2209,8 @@ const resetFilters = () => {
   searchKeyword.value = ''
   filters.value = { city: '', category: '', period: '', level: '' }
   // 时间轴状态一并复位：关闭筛选并回到默认刻度（明清），避免残留筛选态
-  timePeriodEnabled.value = false
+  setPeriod('')
   timeValue.value = 2
-  stopPlay()
   exitFocus()
   if (measureActive.value) finishMeasure(true)
   closePicker(false)
@@ -2250,7 +2218,9 @@ const resetFilters = () => {
 
 // 图表联动筛选
 const linkChartFilter = (field, value) => {
-  filters.value[field] = filters.value[field] === value ? '' : value
+  const next = filters.value[field] === value ? '' : value
+  if (field === 'period') setPeriod(next)
+  else filters.value[field] = next
   viewMode.value = 'map'
   setTimeout(() => fitAllMarkers(), 450)
 }
@@ -2284,7 +2254,8 @@ const closeDetailPanel = () => {
   })
 }
 
-const toggleSection = (key) => {
+const toggleSection = (key, event) => {
+  if (openSections.value[key]) event.currentTarget.focus({ preventScroll: true })
   openSections.value[key] = !openSections.value[key]
 }
 
@@ -2296,6 +2267,10 @@ const toggleSidebar = () => {
       document.querySelector(listOpen.value ? '.list-filter' : '.sidebar-mobile-toggle')?.focus({ preventScroll: true })
     })
     return
+  }
+  if (!sidebarCollapsed.value) {
+    const trigger = toolbarCollapsedUI.value ? '.toolbar-toggle' : '[aria-label="展开或收起图层面板"]'
+    document.querySelector(trigger)?.focus({ preventScroll: true })
   }
   sidebarCollapsed.value = !sidebarCollapsed.value
   // 宽度过渡结束后刷新地图尺寸，避免瓦片留白

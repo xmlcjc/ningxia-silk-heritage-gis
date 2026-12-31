@@ -34,6 +34,7 @@
       <!-- 左栏 -->
       <aside
         id="screen-panel-left"
+        :inert="isNarrow && mobilePanel !== 1"
         class="panel panel-left"
         aria-label="统计数据"
         :class="{ 'panel-open': mobilePanel === 1 }"
@@ -87,7 +88,7 @@
       </aside>
 
       <!-- 中央 3D -->
-      <div class="stage">
+      <div class="stage" :inert="isNarrow && mobilePanel !== 0">
         <div
           v-show="!terrainUnavailable"
           ref="containerRef"
@@ -198,7 +199,7 @@
             <p class="poi-meta">{{ selected.city }} · {{ selected.county }}</p>
             <p class="poi-intro">{{ selected.intro }}</p>
 
-            <!-- 三维预览：有实景场景的条目内嵌 SuperSplat 查看器，其余按类别展示 CC0 器物转盘 -->
+            <!-- 三维预览仅展示已有对应关系的资源 -->
             <div v-if="pipSrc" class="poi-scene">
               <SceneFrame class="poi-scene-frame" :src="pipSrc" title="三维场景预览" />
               <p class="poi-intro">{{ selected.evidence.sceneNote }}</p>
@@ -232,6 +233,7 @@
       <!-- 右栏 -->
       <aside
         id="screen-panel-right"
+        :inert="isNarrow && mobilePanel !== 2"
         class="panel panel-right"
         aria-label="图表与榜单"
         :class="{ 'panel-open': mobilePanel === 2 }"
@@ -294,6 +296,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import outlineData from '@/assets/ningxia-outline.json'
 import citiesGeo from '@/assets/ningxia-cities.json'
 import neighborsGeo from '@/data/ningxia-neighbors.geo.json'
+import { readMapFilters, syncMapQuery } from '@/utils/mapQuery'
 import { globalSelection, syncGlobalSelection } from '@/composables/useGlobalSelection'
 import { artifactFor } from '@/data/artifactModels'
 import satUrl from '@/assets/textures/nx_sat.webp'
@@ -377,13 +380,14 @@ const mobilePanel = ref(0)
 const panelToggleRef = ref(null)
 // 关闭抽屉：焦点返回顶部切换按钮，避免键盘焦点落到已隐藏的面板内
 const closeMobilePanel = () => {
+  panelToggleRef.value?.focus({ preventScroll: true })
   mobilePanel.value = 0
-  panelToggleRef.value?.focus()
 }
 const cycleMobilePanel = () => {
   // 窄屏互斥：打开抽屉面板前先关闭 POI 详情卡，避免两块浮层争抢同一显示区域
   if (isNarrow.value && selected.value) selected.value = null
-  mobilePanel.value = (mobilePanel.value + 1) % 3
+  if (mobilePanel.value === 2) return closeMobilePanel()
+  mobilePanel.value++
   if (mobilePanel.value !== 0) {
     nextTick(() => document.querySelector('.panel-open .panel-close')?.focus())
   }
@@ -407,8 +411,7 @@ const uiState = reactive({
   route: '',
   category: '',
   level: '',
-  period: '',
-  itemId: null
+  period: ''
 })
 
 // ================= 数据统计 =================
@@ -469,6 +472,12 @@ const cityItemList = computed(() => scopedData.value.filter(item =>
   (!uiState.period || item.period === uiState.period) &&
   (!uiState.category || item.category === uiState.category)
 ))
+// 只允许从当前筛选结果中选取，列表、静态图、三维拾取与深链共用同一范围。
+const visibleIds = computed(() => new Set(cityItemList.value.map(item => item.id)))
+watch(visibleIds, ids => {
+  if (selected.value && !ids.has(selected.value.id)) selected.value = null
+})
+
 const listTitle = computed(() => `${uiState.route || uiState.city || '本站选录'} · ${cityItemList.value.length} 条`)
 
 // 悬停地级市的悬浮信息卡内容
@@ -1872,6 +1881,7 @@ onMounted(() => {
 
     // 点位优先于古道与市域
     const itemHits = raycaster.intersectObjects(hitMeshes, false)
+      .filter(hit => visibleIds.value.has(hit.object.userData.item?.id))
     if (itemHits.length) {
       // 同一拾取位置若覆盖多个点位（如回族刺绣与同心清真小吃坐标完全重合），
       // 连续点击按命中顺序轮换选中，保证重叠范围内每个 POI 仍可访问；原始坐标不变
@@ -1912,7 +1922,7 @@ onMounted(() => {
     setPointer(e)
     raycaster.setFromCamera(pointer, camera)
     let cursor = 'grab'
-    if (raycaster.intersectObjects(hitMeshes, false).length) {
+    if (raycaster.intersectObjects(hitMeshes, false).some(hit => visibleIds.value.has(hit.object.userData.item?.id))) {
       clearHoverCard()
       hoverRouteName = ''
       cursor = 'pointer'
@@ -2138,9 +2148,6 @@ onMounted(() => {
     if (w === lastContainerW && h === lastContainerH) return
     lastContainerW = w
     lastContainerH = h
-    isNarrow.value = window.innerWidth <= 1024
-    // 旋转/缩窗进入窄屏时同步互斥，避免残留的抽屉面板压住已打开的详情卡
-    if (isNarrow.value && selected.value) mobilePanel.value = 0
     camera.aspect = w / h
     camera.updateProjectionMatrix()
     const pr = Math.min(window.devicePixelRatio || 1, 2)
@@ -2176,13 +2183,7 @@ onMounted(() => {
 
 // ================= 联动：地图 ↔ 图表 =================
 function itemMatches(item) {
-  if (uiState.city && item.city !== uiState.city) return false
-  if (uiState.route && item.routeRelation !== uiState.route) return false
-  if (uiState.category && item.category !== uiState.category) return false
-  if (uiState.level && item.level !== uiState.level) return false
-  if (uiState.period && item.period !== uiState.period) return false
-  if (uiState.itemId && item.id !== uiState.itemId) return false
-  return true
+  return visibleIds.value.has(item.id) && (!selected.value || item.id === selected.value.id)
 }
 
 // 世界坐标 → 地表高度（世界单位）：project() 的解析逆变换 + 现有 DEM 采样器。
@@ -2308,21 +2309,21 @@ function resetAll() {
 }
 
 // ========== 跨页联动（地图 → 大屏） ==========
-// 页面挂载时恢复选中态：URL 查询参数优先（可分享深链），其次全局选中态（SPA 跨页带入）
-onMounted(() => {
-  const city = route.query.city || globalSelection.city
-  const routeName = route.query.route || globalSelection.route
-  const itemId = route.query.id
-  if (city) {
-    uiState.city = city
-    focusTimer = setTimeout(() => focusCity(city), 300)
+function applyQuery(query, initial = false) {
+  const oldCity = uiState.city
+  Object.assign(uiState, readMapFilters(query, initial ? globalSelection : undefined))
+  selected.value = cityItemList.value.find(item => String(item.id) === query.id) || null
+  if (oldCity !== uiState.city) {
+    clearTimeout(focusTimer)
+    if (!uiState.city) resetView()
+    else if (initial) focusTimer = setTimeout(() => focusCity(uiState.city), 300)
+    else focusCity(uiState.city)
   }
-  if (routeName) uiState.route = routeName
-  // 深链 ?id= 直接打开该项目的下钻卡片
-  if (itemId !== undefined && itemId !== '') {
-    selected.value = heritageData.find(d => String(d.id) === String(itemId)) || null
-  }
-})
+  syncGlobalSelection({ city: uiState.city, route: uiState.route }, 'screen')
+  writeUrl(true)
+}
+
+onMounted(() => applyQuery(route.query, true))
 
 // 外部（地图等）改动全局状态时同步本地（来源是自己则跳过，避免循环）
 watch(() => [globalSelection.city, globalSelection.route], ([c, r]) => {
@@ -2335,37 +2336,14 @@ watch(() => [globalSelection.city, globalSelection.route], ([c, r]) => {
   if (uiState.route !== (r || '')) uiState.route = r || ''
 })
 
-// ---- URL 状态化：?city=&route=&id=（可分享链接，浏览器前进/后退可回退） ----
-// 双向同步以"值相等即跳过"的幂等比较打断 state→URL→state 的循环
-const writeUrl = () => {
-  const next = { ...route.query }
-  delete next.city; delete next.route; delete next.id
-  if (uiState.city) next.city = uiState.city
-  if (uiState.route) next.route = uiState.route
-  if (selected.value?.id) next.id = String(selected.value.id)
-  const cur = route.query
-  if ((cur.city || '') === (next.city || '') &&
-      (cur.route || '') === (next.route || '') &&
-      (cur.id || '') === (next.id || '')) return
-  // 用 push 而非 replace：每次选中态变化都是一个历史记录，浏览器后退即可逐级回退选中态
-  router.push({ query: next })
+function writeUrl(replace = false) {
+  if (route.name === 'Screen') {
+    syncMapQuery(router, route, { ...uiState, id: selected.value?.id }, replace)
+  }
 }
-watch([() => uiState.city, () => uiState.route, () => selected.value?.id], writeUrl)
-
-// 前进/后退或直接粘贴带参数的链接 → 应用到本地状态
-watch([() => route.query.city, () => route.query.route, () => route.query.id], ([c, r, id]) => {
-  const city = c || ''
-  const routeName = r || ''
-  const itemId = id === undefined ? '' : String(id)
-  if (uiState.city !== city) {
-    uiState.city = city
-    if (city) focusCity(city)
-    else resetView()
-  }
-  if (uiState.route !== routeName) uiState.route = routeName
-  if (String(selected.value?.id || '') !== itemId) {
-    selected.value = itemId ? heritageData.find(d => String(d.id) === itemId) || null : null
-  }
+watch([uiState, selected], () => writeUrl(), { flush: 'post' })
+watch(() => route.query, query => {
+  if (route.name === 'Screen') applyQuery(query)
 })
 
 // 周边省份参照层显隐
@@ -2390,20 +2368,10 @@ const activeChips = computed(() => {
   return arr
 })
 
-// selected 与 uiState.itemId 双向同步
-watch(selected, (v) => {
-  const id = v ? v.id : null
-  if (uiState.itemId !== id) uiState.itemId = id
-  // 窄屏互斥：详情卡打开时收起抽屉面板，保证卡片完整可见、按钮可操作
-  if (v && isNarrow.value) mobilePanel.value = 0
+// 选中项目后收起窄屏抽屉，避免焦点留在屏外。
+watch(selected, item => {
+  if (item && isNarrow.value && mobilePanel.value) closeMobilePanel()
 })
-watch(
-  () => uiState.itemId,
-  (v) => {
-    const cur = selected.value ? selected.value.id : null
-    if (cur !== v) selected.value = v ? heritageData.find((d) => d.id === v) : null
-  }
-)
 
 // 地图状态 → 图表高亮
 function syncChartHighlight() {
@@ -2693,8 +2661,16 @@ function startClock() {
 }
 
 function resizePanels() {
-  isNarrow.value = window.innerWidth <= 1024
-  if (!isNarrow.value || selected.value) mobilePanel.value = 0
+  const narrow = window.innerWidth <= 1024
+  if (narrow !== isNarrow.value) {
+    const active = document.activeElement
+    if (narrow && active?.closest('.panel')) panelToggleRef.value?.focus({ preventScroll: true })
+    if (!narrow && active?.matches('.panel-toggle, .panel-close')) {
+      document.querySelector('.screen-header .back-btn')?.focus()
+    }
+    isNarrow.value = narrow
+    mobilePanel.value = 0
+  }
   charts.forEach(c => c.resize())
 }
 function onContextLost() {

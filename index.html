@@ -35,10 +35,8 @@
         href="https://fonts.googleapis.cn/css2?family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap"
       />
     </noscript>
-    <!-- 方案A 自托管子集字体预加载 -->
-    <link rel="preload" href="/fonts/mashanzheng-subset.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/fangzheng-shusong-subset.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/huiwen-mingchao-subset.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- 仅预加载各页标题使用的常用字，正文和副标题依实际用字加载 -->
+    <link rel="preload" href="/fonts/mashanzheng-primary.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="app"></div>

@@ -1,14 +1,26 @@
 import { defineConfig } from 'vite'
+import { cpSync } from 'node:fs'
+import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import gisSubset from './vite.gis.js'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
-  plugins: [vue(), gisSubset()],
+  plugins: [vue(), gisSubset(), {
+    name: 'copy-active-public-assets',
+    apply: 'build',
+    writeBundle({ dir }) {
+      // 保留未启用的器物源文件供台账核对，构建时只复制在用资源。
+      const publicDir = fileURLToPath(new URL('./public', import.meta.url))
+      const inactive = resolve(publicDir, 'models/polyhaven')
+      cpSync(publicDir, dir, { recursive: true, filter: src => resolve(src) !== inactive })
+    }
+  }],
   css: {
     preprocessorOptions: { scss: { api: 'modern-compiler' } }
   },
   build: {
+    copyPublicDir: false,
     rollupOptions: {
       output: {
         manualChunks(id) {

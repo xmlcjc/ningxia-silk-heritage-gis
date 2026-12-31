@@ -1,19 +1,24 @@
 import assert from 'node:assert/strict'
+import { browserPath } from './browser-path.mjs'
 import { spawn } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { once } from 'node:events'
 import { setTimeout as pause } from 'node:timers/promises'
+import { preview } from 'vite'
 import { heritageData } from '../src/data/heritageData.js'
 
-// 启动本机预览后运行 node scripts/test-archive.mjs http://127.0.0.1:5188
+// 默认预览本地构建，也可传入已启动的本地 HTTP 地址。
 // CHROME_PATH 可指定 Chrome 或 Edge。临时配置仅用于本轮，不连接用户浏览器。
-const url = new URL(process.argv[2] || 'http://127.0.0.1:5188')
+const server = process.argv[2] ? null : await preview({
+  configFile: false, preview: { host: '127.0.0.1', port: 0, open: false }
+})
+const url = new URL(process.argv[2] || 'http://127.0.0.1:' + server.httpServer.address().port)
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) && url.protocol === 'http:', '仅支持本地 HTTP 预览')
 const origin = url.origin
 const profile = await mkdtemp(join(tmpdir(), 'nx-archive-test-'))
-const chrome = spawn(process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
+const chrome = spawn(browserPath, [
   '--headless', '--no-first-run', '--disable-background-networking', '--disable-sync',
   '--remote-debugging-pipe', '--user-data-dir=' + profile
 ], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] })
@@ -123,6 +128,31 @@ try {
     await wait('!'+find('.lightbox'))
   }
   await size(1363,936)
+  for (const [word, ids] of [
+    ['国家级', [1, 2, 4, 5, 9]],
+    ['银川市', [1, 4, 13, 16, 17]],
+    ['传统技艺', [1, 3, 10, 11, 14, 16, 19]]
+  ]) {
+    await browse('/', '.search-trigger')
+    await activate('.search-trigger', 'keyboard')
+    await wait('document.activeElement === ' + find('.search-panel .search-input'))
+    await cdp('Input.insertText', { text: word })
+    await wait(find('.result-item'))
+    assert.equal(await read('document.querySelectorAll(".result-item").length'), ids.length)
+    await activate('.search-all', 'keyboard')
+    await wait(find('.result-count'))
+    assert.equal(await read('new URLSearchParams(location.search).get("q")'), word)
+    assert.deepEqual(await read('[...document.querySelectorAll(".h-card")].map(a=>Number(a.pathname.split("/").pop()))'), ids)
+  }
+  for (const [query, page, count] of [
+    ['city=' + encodeURIComponent('银川市') + '&page=2', null, 5],
+    ['page=99', '2', 8], ['page=2', '2', 8], ['page=-4', null, 12], ['page=2bad', null, 12]
+  ]) {
+    await browse('/archive?' + query, '.result-count')
+    await wait('new URLSearchParams(location.search).get("page") === ' + JSON.stringify(page))
+    assert.equal(await read('document.querySelectorAll(".h-card").length'), count, query)
+  }
+  console.log('Search → archive IDs and page bounds passed')
   await browse('/archive?category='+encodeURIComponent('传统音乐'),'.h-card__title')
   assert.deepEqual((await read('[...document.querySelectorAll(".h-card__title")].map(x=>x.innerText)')).sort(),['泥哇呜','回族花儿'].sort())
   await activate('.tools-search input')
@@ -161,6 +191,7 @@ try {
   assert.deepEqual(errors,[])
   console.log(heritageData.length, 'details passed at 320, no runtime errors')
 } finally {
+  server?.httpServer.close()
   if (chrome.pid && chrome.exitCode === null) {
     const exited = once(chrome, 'exit')
     chrome.kill()

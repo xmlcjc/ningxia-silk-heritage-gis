@@ -1,6 +1,7 @@
 // node scripts/test-routes.mjs （先运行 npm run build，CHROME_PATH 可指定 Chrome 或 Edge）
 // 轻量冒烟检查：覆盖全部页面在桌面、移动端的首屏挂载、横向溢出和运行时异常。
 import assert from 'node:assert/strict'
+import { browserPath } from './browser-path.mjs'
 import { spawn } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -8,11 +9,12 @@ import { tmpdir } from 'node:os'
 import { once } from 'node:events'
 import { setTimeout as pause } from 'node:timers/promises'
 import { preview } from 'vite'
+import { heritageData } from '../src/data/heritageData.js'
 
 const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0, open: false } })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
 const profile = await mkdtemp(join(tmpdir(), 'nx-routes-test-'))
-const chrome = spawn(process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
+const chrome = spawn(browserPath, [
   '--headless', '--no-first-run', '--disable-background-networking', '--disable-sync',
   '--remote-debugging-pipe', '--user-data-dir=' + profile
 ], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] })
@@ -143,11 +145,98 @@ const open = async (path, selector, width, height, expectedPath = path, attempts
   }
   for (const scene of state.scene) {
     assert.equal(scene.busy, 'false', path + ' scene remains busy')
-    assert.match(scene.text, /三维场景未能载入|正在载入三维数据|^$/, path + ' scene has no terminal status')
-    assert.ok(!scene.text.includes('正在载入三维数据'), path + ' scene remains loading')
-    if (scene.text.includes('三维场景未能载入')) assert.ok(scene.retry, path + ' failed scene has no retry button')
+    assert.equal(scene.text, '', path + ' scene did not load')
+    assert.equal(scene.retry, false)
   }
   return state
+}
+
+const navigate = async (path, selector) => {
+  await cdp('Page.navigate', { url: origin + path })
+  await wait('document.querySelector(' + JSON.stringify(selector) + ')?.offsetWidth', path)
+}
+const press = async (key, code, modifiers = 0) => {
+  for (const type of ['keyDown', 'keyUp']) {
+    await cdp('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: code, modifiers })
+  }
+}
+const size = (width, height) => cdp('Emulation.setDeviceMetricsOverride', {
+  width, height, deviceScaleFactor: 1, mobile: width < 768
+})
+const checkScreen = async () => {
+  await size(1440, 900)
+  await navigate('/screen?id=5', '.poi-name')
+  await wait('!document.querySelector(".terrain-loading")', '地形就绪', 500)
+  const regional = heritageData.filter(d => d.level === '自治区级').map(d => d.id)
+  const filter = async () => {
+    assert.equal(await read('document.querySelector(".poi-name").textContent.trim()'), '固原砖雕')
+    await read('[...document.querySelectorAll(".level-row")].find(e=>e.innerText.includes("自治区级")).click()')
+    await wait('!document.querySelector(".poi-name") && !new URLSearchParams(location.search).has("id")')
+    assert.equal(await read('new URLSearchParams(location.search).get("level")'), '自治区级')
+    assert.deepEqual(await read('[...document.querySelectorAll(".top-index")].map(e=>Number(e.textContent))'), regional)
+    assert.equal(await read('document.querySelectorAll(".top-list .is-active").length'), 0)
+  }
+  const has3d = await read('!!document.querySelector(".canvas-container canvas")')
+  await filter()
+  await read('history.back()')
+  await wait('location.search === "?id=5" && document.querySelector(".poi-name")')
+  if (has3d) {
+    await read('document.querySelector(".canvas-container canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext()')
+  }
+  await wait('document.querySelector(".terrain-fallback")')
+  await filter()
+  assert.equal(await read(`document.querySelectorAll('.fallback-map circle[opacity="1"]').length`), regional.length)
+  console.log('Screen filters and history passed, WebGL:', has3d)
+
+  await size(390, 844)
+  await wait('document.querySelectorAll(".panel[inert]").length === 2')
+  await read('document.querySelector(".panel-toggle").focus()')
+  await press('Tab', 9)
+  assert.ok(!await read('document.activeElement.closest(".panel")'))
+  await press('Tab', 9, 8)
+  await wait('document.activeElement.matches(".panel-toggle")')
+  for (const side of ['left', 'right']) {
+    await read('document.querySelector(".panel-toggle").click()')
+    await wait('document.activeElement.matches(".panel-' + side + ':not([inert]) .panel-close")')
+    assert.equal(await read('document.querySelectorAll(".panel[inert]").length'), 1)
+  }
+  await press('Escape', 27)
+  await wait('document.activeElement.matches(".panel-toggle") && document.querySelectorAll(".panel[inert]").length === 2')
+  await size(1440, 900)
+  await wait('!document.querySelector(".panel[inert]")')
+  await read('document.querySelector(".level-row").focus()')
+  assert.ok(await read('document.activeElement.matches(".level-row")'))
+  console.log('Screen keyboard and resize passed')
+}
+
+const checkViewer = async () => {
+  const ready = 'document.querySelector(".scene-frame iframe") && !document.querySelector(".scene-status")'
+  await navigate('/archive/1', '.artifact-viewer')
+  if (!await read('document.querySelector(".av-launch") !== null')) {
+    await wait('document.querySelector(".av-tip")')
+    console.log('WebGL unavailable, viewer fallback only')
+    return
+  }
+  for (const item of heritageData.filter(d => d.models?.length)) {
+    for (const [index, model] of item.models.entries()) {
+      await navigate('/archive/' + item.id, '.av-launch')
+      if (index) await read('document.querySelectorAll(".av-tabs button")[' + index + ']?.click()')
+      await read('document.querySelectorAll(".av-launch")[' + (item.id === 20 ? index : 0) + '].click()')
+      await wait('document.querySelector(".scene-frame")?.getAttribute("aria-busy") === "false"', model.url, 950)
+      assert.ok(await read('Boolean(' + ready + ')'), model.url + ' 未就绪')
+      assert.equal(await read('new URL(document.querySelector(".scene-frame iframe").src).searchParams.get("content")'), model.url)
+      console.log('Viewer ready', model.url)
+    }
+  }
+  await cdp('Network.setCacheDisabled', { cacheDisabled: true })
+  await cdp('Network.setBlockedURLs', { urls: ['https://*', '*helanyan.sog*'] })
+  await navigate('/archive/1', '.av-launch')
+  await read('document.querySelector(".av-launch").click()')
+  await wait('document.querySelector(".scene-status button")', '模型故障提示')
+  await cdp('Network.setBlockedURLs', { urls: ['https://*'] })
+  await read('document.querySelector(".scene-status button").click()')
+  await wait(ready, '模型重试', 950)
+  console.log('Viewer recovery passed')
 }
 
 try {
@@ -166,11 +255,16 @@ try {
     await open('/archive/999999', '.notfound-page', width, height, '/archive/999999', 140, ['古道迷踪'])
     console.log(label + ': ' + (routes.length + 2) + ' 条路由通过')
   }
+  await checkScreen()
+  await checkViewer()
   assert.deepEqual(errors, [], '存在未捕获运行时异常')
   console.log('无未捕获运行时异常')
 } finally {
-  chrome.kill()
-  await once(chrome, 'exit').catch(() => {})
   server.httpServer.close()
-  await rm(profile, { recursive: true, force: true })
+  if (chrome.pid && chrome.exitCode === null) {
+    const exited = once(chrome, 'exit')
+    chrome.kill()
+    await exited
+  }
+  await rm(profile, { recursive: true, force: true, maxRetries: 4 })
 }

@@ -6,21 +6,8 @@
 // ===================
 // 方案A 自托管子集字体（public/fonts，按全站字符集子集化）
 // ===================
-@font-face {
-  font-family: 'MaShanZheng';
-  src: url('/fonts/mashanzheng-subset.woff2') format('woff2');
-  font-display: swap;
-}
-@font-face {
-  font-family: 'FangZhengShuSong';
-  src: url('/fonts/fangzheng-shusong-subset.woff2') format('woff2');
-  font-display: swap;
-}
-@font-face {
-  font-family: 'HuiWenMingChao';
-  src: url('/fonts/huiwen-mingchao-subset.woff2') format('woff2');
-  font-display: swap;
-}
+@use './fonts';
+
 @font-face {
   font-family: 'YiShanZhuan';
   src: url('/fonts/yishanzhuan-subset.woff2') format('woff2');

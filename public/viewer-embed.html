@@ -122,65 +122,75 @@
             window.addEventListener('unhandledrejection', fail);
             window.addEventListener('error', fail);
             document.addEventListener('webglcontextlost', fail, true);
-            const { createViewer } = await import('/viewer/index.js');
 
-            const sp = new URL(location.href).searchParams;
-            const contentUrl = sp.get('content');
-            const settingsUrl = sp.get('settings') || '/viewer/settings.json';
-            const posterUrl = sp.get('poster');
-            const poster = posterUrl ? new Image() : null;
-            if (poster) poster.src = posterUrl;
+            async function startViewer() {
+                const sp = new URL(location.href).searchParams;
+                const contentUrl = sp.get('content');
+                const settingsUrl = sp.get('settings') || '/viewer/settings.json';
+                const posterUrl = sp.get('poster');
+                const poster = posterUrl ? new Image() : null;
+                if (poster) poster.src = posterUrl;
 
-            // 默认收起提示面板，保留工具栏的键盘按钮和访客手动选择。
-            try {
-                if (localStorage.getItem('controlsPanelOpen') === null) {
-                    localStorage.setItem('controlsPanelOpen', 'false');
-                }
-            } catch {
-                // 禁止存储时沿用查看器默认行为。
-            }
-            const viewer = await createViewer({
-                container: document.body,
-                contentUrl,
-                posterUrl,
-                poster,
-                settings: fetch(settingsUrl).then((response) => response.json()),
-                lang: sp.get('lang') || 'zh-CN',
-                // 取消动画：始终以暂停状态进入
-                noanim: true,
-                ui: true
-            });
-
-            // 查看器会在内部捕获模型加载异常，直接订阅 PlayCanvas 资产错误事件。
-            viewer.app.assets.on('error', fail);
-            window.addEventListener('pagehide', () => viewer.destroy(), { once: true });
-            viewer.events.on('loaded:changed', loaded => { if (loaded) report('ready'); });
-            if (viewer.state.loaded) report('ready');
-
-            // 环绕拍摄的物体模型没有预设拍摄视角，交由查看器按包围盒自动框选，
-            // 并保留环绕相机（物体展示以拖动环视为主，飞行相机不易操控）
-            if (sp.get('autoframe')) {
-                viewer.events.on('loaded:changed', (loaded) => {
-                    if (loaded) viewer.frameScene();
-                });
-                if (viewer.state.loaded) viewer.frameScene();
-            } else {
-                // 仅保留飞行相机：首个渲染帧后切入飞行模式，并拦截后续任何模式切换
-                // （环绕相机 / 动画相机 / 行走模式，含按钮、快捷键与点击触发）
-                const pinFly = () => {
-                    if (viewer.state.cameraMode !== 'fly') {
-                        viewer.state.cameraMode = 'fly';
+                // 默认收起提示面板，保留工具栏的键盘按钮和访客手动选择。
+                try {
+                    if (localStorage.getItem('controlsPanelOpen') === null) {
+                        localStorage.setItem('controlsPanelOpen', 'false');
                     }
-                };
-                viewer.events.on('cameraMode:changed', pinFly);
-                viewer.events.on('loaded:changed', (loaded) => {
-                    if (loaded) pinFly();
+                } catch {
+                    // 禁止存储时沿用查看器默认行为。
+                }
+                // 在图形设备初始化前接管模型请求，网络失败立即交给父页重试。
+                if (!contentUrl) throw new Error('缺少模型地址');
+                const [{ createViewer }, settingsResponse, contents] = await Promise.all([
+                    import('/viewer/index.js'), fetch(settingsUrl), fetch(contentUrl)
+                ]);
+                if (!settingsResponse.ok || !contents.ok) throw new Error('场景资源加载失败');
+                const settings = await settingsResponse.json();
+                const viewer = await createViewer({
+                    container: document.body,
+                    contentUrl,
+                    posterUrl,
+                    poster,
+                    settings,
+                    contents: Promise.resolve(contents),
+                    lang: sp.get('lang') || 'zh-CN',
+                    // 取消动画：始终以暂停状态进入
+                    noanim: true,
+                    ui: true
                 });
-                if (viewer.state.loaded) pinFly();
-            }
 
-            // 动画保持暂停（模型无动画轨道时同样兜底）
-            viewer.state.animationPaused = true;
+                // 查看器会在内部捕获模型加载异常，直接订阅 PlayCanvas 资产错误事件。
+                viewer.app.assets.on('error', fail);
+                window.addEventListener('pagehide', () => viewer.destroy(), { once: true });
+                viewer.events.on('loaded:changed', loaded => { if (loaded) report('ready'); });
+                if (viewer.state.loaded) report('ready');
+
+                // 环绕拍摄的物体模型没有预设拍摄视角，交由查看器按包围盒自动框选，
+                // 并保留环绕相机（物体展示以拖动环视为主，飞行相机不易操控）
+                if (sp.get('autoframe')) {
+                    viewer.events.on('loaded:changed', (loaded) => {
+                        if (loaded) viewer.frameScene();
+                    });
+                    if (viewer.state.loaded) viewer.frameScene();
+                } else {
+                    // 仅保留飞行相机：首个渲染帧后切入飞行模式，并拦截后续任何模式切换
+                    // （环绕相机 / 动画相机 / 行走模式，含按钮、快捷键与点击触发）
+                    const pinFly = () => {
+                        if (viewer.state.cameraMode !== 'fly') {
+                            viewer.state.cameraMode = 'fly';
+                        }
+                    };
+                    viewer.events.on('cameraMode:changed', pinFly);
+                    viewer.events.on('loaded:changed', (loaded) => {
+                        if (loaded) pinFly();
+                    });
+                    if (viewer.state.loaded) pinFly();
+                }
+
+                // 动画保持暂停（模型无动画轨道时同样兜底）
+                viewer.state.animationPaused = true;
+            }
+            startViewer().catch(fail);
         </script>
     </body>
 </html>

@@ -67,6 +67,7 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import { heritageData } from '../data/heritageData'
+import { searchHeritage } from '../utils/heritageSearch'
 
 const emit = defineEmits(['close', 'open'])
 const router = useRouter()
@@ -78,30 +79,9 @@ const activeIndex = ref(0)
 const panelRef = ref(null)
 const inputRef = ref(null)
 
-// 与资料库字段保持一致，覆盖名称、类别、地区、级别、简介与标签
-const results = computed(() => {
-  const query = keyword.value.trim().toLowerCase()
-  if (!query) return []
-
-  return heritageData
-    .filter((item) => {
-      const haystack = [
-        item.name,
-        item.category,
-        item.city,
-        item.county,
-        item.level,
-        item.period,
-        item.intro,
-        ...(item.tags || [])
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(query)
-    })
-    .slice(0, 8)
-})
+const results = computed(() => keyword.value.trim()
+  ? searchHeritage(heritageData, keyword.value).slice(0, 8)
+  : [])
 
 watch(keyword, () => {
   activeIndex.value = 0
@@ -133,11 +113,15 @@ const goToArchive = () => {
 }
 
 const onKeydown = (event) => {
+  if (event.isComposing) return
   if (event.key === 'Escape') {
     event.preventDefault()
     close()
     return
   }
+
+  // 输入框之外保留按钮、链接原生的回车行为。
+  if (event.target !== inputRef.value && event.key !== 'Tab') return
 
   if (event.key === 'ArrowDown' && results.value.length) {
     event.preventDefault()

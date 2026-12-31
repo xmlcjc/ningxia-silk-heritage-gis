@@ -1,5 +1,6 @@
 // node scripts/test-map.mjs （先运行 npm run build，CHROME_PATH 可指定 Chrome 或 Edge）
 import assert from 'node:assert/strict'
+import { browserPath } from './browser-path.mjs'
 import { spawn } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -19,7 +20,7 @@ assert.deepEqual(groupMapMarkers([0, 30, 60], box), [[0], [30], [60]])
 const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0, open: false } })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
 const profile = await mkdtemp(join(tmpdir(), 'nx-map-test-'))
-const chrome = spawn(process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
+const chrome = spawn(browserPath, [
   '--headless', '--no-first-run', '--disable-background-networking', '--disable-sync',
   '--remote-debugging-pipe', '--user-data-dir=' + profile
 ], { windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] })
@@ -204,6 +205,51 @@ try {
   assert.equal(await read('new URLSearchParams(location.search).get("route")'), '环灵道')
   assert.equal(await read('new URLSearchParams(location.search).get("id")'), '1')
   console.log('Route + item refresh restore OK')
+  await openMap(1440, 900, '?id=1')
+  await checkSelection(1)
+  await activate('.detail-panel-close')
+  await wait('!location.search')
+  await activate('.search-section input')
+  await cdp('Input.insertText', { text: '砖雕' })
+  const onlyBrick = 'new URLSearchParams(location.search).get("q") === "砖雕" && ' +
+    'document.querySelectorAll(".heritage-marker").length === 1 && ' +
+    find(marker(5)) + ' && !' + find('.detail-panel-body')
+  await wait(onlyBrick)
+  await read('history.back()')
+  await checkSelection(1)
+  await wait(find(marker(1)))
+  assert.equal(await read(find('.search-section input') + '.value'), '')
+  await read('history.forward()')
+  await wait(onlyBrick)
+  await cdp('Page.reload')
+  await pause(400)
+  await wait(onlyBrick)
+  console.log('History and refresh preserve map filters and selected IDs')
+
+  await openMap(1440, 900)
+  await activate('.panel-section-head', 'keyboard')
+  await key('Tab', 9)
+  assert.ok(await read('document.activeElement === document.querySelectorAll(".panel-section-head")[1]'))
+  await activate('.panel-section-head', 'keyboard')
+  await activate('.time-filter-toggle', 'keyboard')
+  const count = find('.result-count-inline strong') + '.textContent'
+  await wait(count + ' === "12" && new URLSearchParams(location.search).get("period") === "明清"')
+  await wait(find('.period-chart canvas'))
+  await read(find('.period-chart canvas') + '.scrollIntoView({block:"center", behavior:"instant"})')
+  await pause(1100)
+  // 明清在五个时期中居中，筛选后只有这一根柱。
+  const point = await read(`(() => {
+    const r = document.querySelector('.period-chart canvas').getBoundingClientRect()
+    return { x: r.left + r.width / 2 + 10, y: r.top + r.height / 2 }
+  })()`)
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
+    await cdp('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 })
+  }
+  await wait(count + ' === "20" && !location.search')
+  assert.equal(await read(find('.time-filter-toggle') + '.getAttribute("aria-pressed")'), 'false')
+  assert.equal(await read('document.querySelectorAll(".filter-group")[2].querySelector("input").disabled'), false)
+  assert.equal(await read(find('.period-flag')), null)
+  console.log('Collapsed filters and timeline → chart reset passed')
   assert.deepEqual(errors, [])
   console.log('Route, uncaught errors OK')
 } finally {

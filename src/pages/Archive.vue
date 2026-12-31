@@ -191,18 +191,19 @@ import 'element-plus/es/components/option/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import HeritageImage from '../components/HeritageImage.vue'
 import { heritageData, categories, cities, periods } from '../data/heritageData'
+import { searchHeritage } from '../utils/heritageSearch'
 
 const route = useRoute()
 const router = useRouter()
 
 const pick = (value, list) => (list.includes(value) ? value : '')
 
-const searchKeyword = ref(String(route.query.q || ''))
-const filterCategory = ref(pick(String(route.query.category || ''), categories.slice(1)))
-const filterCity = ref(pick(String(route.query.city || ''), cities.slice(1)))
-const filterPeriod = ref(pick(String(route.query.period || ''), periods.slice(1)))
-const sortBy = ref(['new', 'level', 'city'].includes(route.query.sort) ? route.query.sort : 'new')
-const currentPage = ref(Math.max(1, parseInt(route.query.page, 10) || 1))
+const searchKeyword = ref('')
+const filterCategory = ref('')
+const filterCity = ref('')
+const filterPeriod = ref('')
+const sortBy = ref('new')
+const currentPage = ref(1)
 const pageSize = 12
 
 // 分类入口：沿用真实类别与数量，不新增未经确认的类别
@@ -216,14 +217,11 @@ const categoryTabs = computed(() => [
 ])
 
 const filteredData = computed(() => {
-  const keyword = searchKeyword.value.trim()
-  let data = heritageData.filter((item) => {
-    const matchKeyword = !keyword || item.name.includes(keyword) || item.intro.includes(keyword)
-      || item.evidence?.officialName?.includes(keyword)
+  let data = searchHeritage(heritageData, searchKeyword.value).filter((item) => {
     const matchCategory = !filterCategory.value || item.category === filterCategory.value
     const matchCity = !filterCity.value || item.city === filterCity.value
     const matchPeriod = !filterPeriod.value || item.period === filterPeriod.value
-    return matchKeyword && matchCategory && matchCity && matchPeriod
+    return matchCategory && matchCity && matchPeriod
   })
 
   // 未核实的条目独立排在已确认级别之后。
@@ -366,25 +364,23 @@ watch(currentPage, () => {
 watch(
   () => route.query,
   (query) => {
+    if (route.name !== 'Archive') return
     applyingRoute = true
     searchKeyword.value = String(query.q || '')
     filterCategory.value = pick(String(query.category || ''), categories.slice(1))
     filterCity.value = pick(String(query.city || ''), cities.slice(1))
     filterPeriod.value = pick(String(query.period || ''), periods.slice(1))
     sortBy.value = ['new', 'level', 'city'].includes(query.sort) ? query.sort : 'new'
-    currentPage.value = Math.max(1, parseInt(query.page, 10) || 1)
+    const requested = typeof query.page === 'string' && /^\d+$/.test(query.page) ? Number(query.page) : 1
+    currentPage.value = Math.max(1, Math.min(requested, totalPages.value))
+    const page = currentPage.value > 1 ? String(currentPage.value) : undefined
+    if (query.page !== page) router.replace({ query: { ...query, page }, hash: route.hash })
     nextTick(() => {
       applyingRoute = false
     })
-  }
+  },
+  { immediate: true }
 )
-
-// 结果变少时回到有效页码
-watch(totalPages, (pages) => {
-  if (currentPage.value > Math.max(1, pages)) {
-    currentPage.value = Math.max(1, pages)
-  }
-})
 </script>
 
 <style lang="scss" scoped>
