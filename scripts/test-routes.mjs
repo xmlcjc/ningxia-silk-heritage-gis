@@ -1,6 +1,7 @@
 // node scripts/test-routes.mjs （先运行 npm run build，CHROME_PATH 可指定 Chrome 或 Edge）
 // 轻量冒烟检查：覆盖全部页面在桌面、移动端的首屏挂载、横向溢出和运行时异常。
 import assert from 'node:assert/strict'
+import { checkInteractions } from './check-interactions.mjs'
 import { browserPath } from './browser-path.mjs'
 import { spawn } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -115,6 +116,15 @@ const open = async (path, selector, width, height, expectedPath = path, attempts
       260
     )
   }
+  if (width === 1440 && ['/', '/map', '/screen', '/archive'].includes(path)) {
+    const scripts = await read(`performance.getEntriesByType('resource')
+      .filter(e => new URL(e.name).pathname.endsWith('.js') && e.name.startsWith(location.origin + '/assets/'))
+      .map(e => [new URL(e.name).pathname, e.decodedBodySize])`)
+    const bytes = scripts.reduce((sum, [, size]) => sum + size, 0)
+    assert.ok(bytes > 0, path + ' 未取得脚本体积')
+    console.log(path, '冷启动 JS', (bytes / 1000).toFixed(1), 'kB')
+    for (const [name, size] of scripts) assert.ok(size <= 500000, name + ' 超过 500 kB')
+  }
   await pause(350)
   const state = await read(`(() => {
     const visible = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
@@ -228,7 +238,6 @@ const checkViewer = async () => {
       console.log('Viewer ready', model.url)
     }
   }
-  await cdp('Network.setCacheDisabled', { cacheDisabled: true })
   await cdp('Network.setBlockedURLs', { urls: ['https://*', '*helanyan.sog*'] })
   await navigate('/archive/1', '.av-launch')
   await read('document.querySelector(".av-launch").click()')
@@ -245,6 +254,8 @@ try {
   sessionId = (await cdp('Target.attachToTarget', { targetId, flatten: true })).sessionId
   await cdp('Runtime.enable')
   await cdp('Network.enable')
+  // 每个路由独立冷启动，避免之前访问的页面让共享分包计为 0 字节。
+  await cdp('Network.setCacheDisabled', { cacheDisabled: true })
   await cdp('Network.setBlockedURLs', { urls: ['https://*'] })
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
 
@@ -257,6 +268,7 @@ try {
   }
   await checkScreen()
   await checkViewer()
+  await checkInteractions({ cdp, read, wait, size, navigate, press })
   assert.deepEqual(errors, [], '存在未捕获运行时异常')
   console.log('无未捕获运行时异常')
 } finally {

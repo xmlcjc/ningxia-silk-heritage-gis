@@ -181,6 +181,9 @@ export function withEvidence(item) {
     level: pending, officialName: pending, batch: pending, number: pending, region: pending,
     inheritor: '', checkedAt: '2026-12-18',
     status: record.number ? '国家名录已核对' : record.level ? '自治区名录已比对 · 编号待核实' : '名录身份待核实',
+    periodBasis: item.period === '年代待核实'
+      ? '现有材料仅提供当地水文化与治水传说线索，缺乏具体仪式举办年代的记录。'
+      : '“' + item.period + '”为本站整理的历史源流标签，尚缺可独立核对的始见年代出处。名录公布时间仅说明入选批次。',
     imageCredit: '作者、原始出处及授权待核实',
     modelCredit: item.models?.length ? '原始档案自述为自采，但采集者身份、公开展示授权与再利用许可均待核实。' : '无模型',
     ...record

@@ -133,10 +133,10 @@
 
 <script setup>
 import { computed } from 'vue'
-import outline from '../assets/ningxia-outline.json'
-import cityGeo from '../data/ningxia-cities.geo.json'
+import outline from 'virtual:geo-outline'
+import cityGeo from 'virtual:geo-cities'
 import { heritageData, silkRoadRoutes } from '../data/heritageData'
-import yellowRiverGeo from '../data/yellow-river.geo.json'
+import yellowRiverGeo from 'virtual:geo-river'
 import satImage from '../assets/textures/nx_sat.webp'
 
 // nx_sat.webp 经重采样后像素行随纬度线性变化，按中纬线修正东西方向比例。

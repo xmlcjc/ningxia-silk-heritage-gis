@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { heritageData } from '../src/data/heritageData.js'
 import { searchHeritage } from '../src/utils/heritageSearch.js'
-import { readMapFilters, syncMapQuery } from '../src/utils/mapQuery.js'
+import { readMapFilters, resolveMapTarget, syncMapQuery } from '../src/utils/mapQuery.js'
 
 test('搜索覆盖名录、区县、标签和时期，忽略大小写和多余空白', () => {
   const items = [{ evidence: { officialName: 'Abc Demo' }, county: '某县', tags: ['剪纸'], period: '宋元' }]
@@ -24,8 +24,25 @@ test('显式深链不混入上一页的筛选，忽略无效字段', () => {
 test('筛选更新当前记录，点位切换保留历史并清除旧坐标', () => {
   const router = { push: loc => ['push', loc.query], replace: loc => ['replace', loc.query] }
   const route = { query: { id: '1', lng: '106', lat: '38', zoom: '12' } }
-  assert.equal(syncMapQuery(router, route, { id: 1 }), undefined)
+  assert.deepEqual(syncMapQuery(router, route, { id: 1 }), ['replace', { id: '1', zoom: '12' }])
   assert.deepEqual(syncMapQuery(router, route, { id: null, q: '砖雕' }), ['push', { q: '砖雕' }])
   assert.deepEqual(syncMapQuery(router, { query: {} }, { q: '砖雕' }), ['replace', { q: '砖雕' }])
   assert.deepEqual(syncMapQuery(router, route, { id: null }, true), ['replace', {}])
+})
+
+test('档案深链使用当前点位，失效或被筛除的 id 不回退到旧坐标', () => {
+  const query = { id: '5', lng: '106.23', lat: '38.48', zoom: '16' }
+  const point = resolveMapTarget(query, heritageData)
+  const item = heritageData.find(row => row.id === 5)
+  assert.deepEqual(point, { item, lat: item.lat, lng: item.lng, zoom: 15 })
+  assert.equal(resolveMapTarget(query, []), null)
+  assert.equal(resolveMapTarget({ ...query, id: ['5'] }, heritageData), null)
+})
+
+test('独立坐标对需要在区域内，非法缩放使用默认值', () => {
+  const query = { lng: '106.23', lat: '38.48', zoom: 'Infinity' }
+  assert.equal(resolveMapTarget(query, []).zoom, 12)
+  for (const lat of ['', '   ', 'NaN', '91', ['38'], undefined]) {
+    assert.equal(resolveMapTarget({ ...query, lat }, []), null)
+  }
 })

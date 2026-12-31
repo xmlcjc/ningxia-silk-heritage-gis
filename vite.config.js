@@ -2,11 +2,12 @@ import { defineConfig } from 'vite'
 import { cpSync } from 'node:fs'
 import { resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
+import geoLayers from './vite.geo.js'
 import gisSubset from './vite.gis.js'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
-  plugins: [vue(), gisSubset(), {
+  plugins: [vue(), gisSubset(), geoLayers(), {
     name: 'copy-active-public-assets',
     apply: 'build',
     writeBundle({ dir }) {
@@ -31,8 +32,12 @@ export default defineConfig({
           const parts = norm.slice(index + marker.length).split('/')
           if (!parts[0] || parts[0].startsWith('.')) return
           const pkg = parts[0].startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
-          if (pkg === 'three') return 'vendor-three'
-          if (pkg === 'echarts' || pkg === 'zrender') return 'vendor-echarts'
+          // 将渲染器和基础类分包。扩展随各自的使用页面加载（如 GLTFLoader）。
+          if (pkg === 'three' && parts[1] === 'build') {
+            return norm.endsWith('/three.core.js') ? 'vendor-three-core' : 'vendor-three'
+          }
+          if (pkg === 'zrender') return 'vendor-zrender'
+          if (pkg === 'echarts') return 'vendor-echarts'
           if (pkg === 'vue' || pkg.startsWith('@vue/')) return 'vendor-vue'
         }
       }

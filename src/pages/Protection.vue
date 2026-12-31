@@ -63,6 +63,8 @@
       </div>
     </section>
 
+    <RouteProximity />
+
     <section class="section">
       <div class="container">
         <div class="section-head" data-reveal>
@@ -197,6 +199,7 @@
 </template>
 
 <script setup>
+import RouteProximity from '../components/RouteProximity.vue'
 import { Icon } from '@iconify/vue'
 import { heritageData, silkRoadRoutes } from '../data/heritageData.js'
 import { distanceToLineKm } from '../utils/distanceToLineKm.js'

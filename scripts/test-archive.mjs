@@ -146,6 +146,8 @@ try {
   }
   for (const [query, page, count] of [
     ['city=' + encodeURIComponent('银川市') + '&page=2', null, 5],
+    ['period=' + encodeURIComponent('汉唐'), null, 3],
+    ['period=' + encodeURIComponent('年代待核实'), null, 1],
     ['page=99', '2', 8], ['page=2', '2', 8], ['page=-4', null, 12], ['page=2bad', null, 12]
   ]) {
     await browse('/archive?' + query, '.result-count')

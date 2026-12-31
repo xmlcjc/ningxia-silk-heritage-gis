@@ -1,3 +1,4 @@
+import { shallowRef } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { heritageData } from '../data/heritageData'
 
@@ -108,6 +109,24 @@ const router = createRouter({
     if (savedPosition) {
       return savedPosition
     }
+    if (to.name === 'Archive' && from.name === 'Detail' && Number.isInteger(history.state?.focusCard)) {
+      // 路由使用 out-in 转场，等待目标卡片实际挂载。
+      const id = history.state.focusCard
+      return new Promise(resolve => {
+        const start = performance.now()
+        const restore = () => {
+          if (router.currentRoute.value !== to) return resolve(false)
+          const card = document.getElementById('archive-card-' + id)
+          if (card) {
+            card.focus({ preventScroll: true })
+            return resolve({ el: card, top: 100, behavior: 'instant' })
+          }
+          if (performance.now() - start > 1200) return resolve({ top: 0 })
+          requestAnimationFrame(restore)
+        }
+        restore()
+      })
+    }
     // 带锚点的跳转（如 /project#results）→ 定位到对应区块
     // 偏移量与 Project.vue 的 scroll-margin-top 保持一致：顶栏 + 吸顶章节导航
     if (to.hash) {
@@ -192,6 +211,22 @@ const applySeo = (to) => {
   setMeta('name', 'twitter:image', DEFAULT_IMAGE)
 }
 
+export const failedRoute = shallowRef(null)
+
+router.onError((error, to) => {
+  document.body.style.cursor = ''
+  failedRoute.value = to
+  console.error('页面加载失败', error)
+})
+
+export function retryRoute() {
+  if (!failedRoute.value) return
+  // 重新获取入口和最新的分包地址，保留查询与锚点。
+  const href = router.resolve(failedRoute.value.fullPath).href
+  if (location.pathname + location.search + location.hash === href) location.reload()
+  else location.assign(href)
+}
+
 // 懒加载分包期间给出轻量进度反馈（本地 Mock 下瞬时，弱网下可见）
 router.beforeEach((to) => {
   if (to.name === 'Detail' && !heritageData.some(h => String(h.id) === to.params.id)) {
@@ -199,8 +234,10 @@ router.beforeEach((to) => {
   }
   document.body.style.cursor = 'progress'
 })
-router.afterEach((to) => {
+router.afterEach((to, from, failure) => {
   document.body.style.cursor = ''
+  if (failure) return
+  failedRoute.value = null
   applySeo(to)
 })
 

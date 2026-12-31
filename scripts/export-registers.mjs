@@ -42,7 +42,7 @@ for (const item of heritageData) {
   records.push({
     档案ID: item.id, 常用名: item.name, 正式名录名: e.officialName, 核验状态: e.status, 级别: e.level,
     批次: e.batch, 项目编号: e.number, 申报地区或单位: e.region, 代表性传承人举例: item.inheritor || pending,
-    站内类别: item.category, 年代标签: item.period, 展示地市: item.city, 展示区县: item.county,
+    站内类别: item.category, 年代标签: item.period, 年代依据: e.periodBasis, 展示地市: item.city, 展示区县: item.county,
     经度: item.lng, 纬度: item.lat, 点位依据: e.locationBasis, 古道标签: item.routeRelation,
     线路说明: e.routeBasis, 图片署名: e.imageCredit, 模型署名: e.modelCredit, 场景关联: e.sceneNote || '无模型', 核验说明: e.notes,
     核对日期: e.checkedAt, 依据一: e.sources[0].title, 原文一: e.sources[0].url,

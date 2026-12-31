@@ -1,5 +1,5 @@
 <template>
-  <div class="archive-page">
+  <div class="archive-page" data-reveal-scope>
     <!-- ==================== 页头：档案编目 ==================== -->
     <header class="archive-head">
       <div class="container" data-reveal-stagger>
@@ -74,7 +74,7 @@
             </el-select>
 
             <el-select v-model="sortBy" placeholder="排序方式" class="filter-select" aria-label="排序方式">
-              <el-option label="最新收录" value="new" />
+              <el-option label="默认顺序" value="new" />
               <el-option label="保护级别" value="level" />
               <el-option label="按地区" value="city" />
             </el-select>
@@ -89,6 +89,7 @@
         <!-- ==================== 结果统计与已选条件 ==================== -->
         <div
           id="archive-results"
+          tabindex="-1"
           role="tabpanel"
           :aria-labelledby="`archive-tab-${activeTabIndex}`"
         >
@@ -119,7 +120,8 @@
           <router-link
             v-for="item in paginatedData"
             :key="item.id"
-            :to="`/archive/${item.id}`"
+            :id="`archive-card-${item.id}`"
+            :to="{ name: 'Detail', params: { id: item.id }, state: { archiveOrigin: route.fullPath, archiveCard: item.id } }"
             class="h-card"
             :aria-label="`查看 ${item.name} 项目档案`"
           >
@@ -166,7 +168,8 @@
         <!-- ==================== 分页 ==================== -->
         <div v-if="totalPages > 1" class="pagination-section" data-reveal>
           <el-pagination
-            v-model:current-page="currentPage"
+            :current-page="currentPage"
+            @update:current-page="changePage"
             :page-size="pageSize"
             :total="filteredData.length"
             layout="prev, pager, next"
@@ -244,14 +247,14 @@ const paginatedData = computed(() => {
 })
 
 const sortLabel = computed(
-  () => ({ new: '最新收录', level: '保护级别', city: '地区' }[sortBy.value] || '最新收录')
+  () => ({ new: '默认顺序', level: '按保护级别排序', city: '按地区排序' }[sortBy.value] || '默认顺序')
 )
 
 const scopeLabel = computed(() => {
   if (!hasConditions.value) return '全部档案'
   return `${[filterCategory.value, filterCity.value, filterPeriod.value, searchKeyword.value.trim() && `关键词「${searchKeyword.value.trim()}」`]
     .filter(Boolean)
-    .join(' · ')} · 按${sortLabel.value}排序`
+    .join(' · ')} · ${sortLabel.value}`
 })
 
 const hasConditions = computed(
@@ -310,6 +313,16 @@ const onTabKeydown = (event, index) => {
   event.preventDefault()
   setCategory(categoryTabs.value[next].value)
   nextTick(() => document.getElementById(`archive-tab-${next}`)?.focus())
+}
+
+function changePage(page) {
+  if (page === currentPage.value || applyingRoute) return
+  currentPage.value = page
+  nextTick(() => {
+    const results = document.getElementById('archive-results')
+    results?.focus({ preventScroll: true })
+    results?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  })
 }
 
 const resetFilters = () => {
@@ -384,6 +397,10 @@ watch(
 </script>
 
 <style lang="scss" scoped>
+#archive-results, .h-card {
+  scroll-margin-top: 96px;
+}
+
 .archive-page {
   min-height: 100vh;
   background: var(--color-background);

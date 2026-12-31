@@ -540,7 +540,7 @@ export const heritageData = [
     county: "青铜峡市",
     lat: 37.93,
     lng: 105.99,
-    period: "汉唐",
+    period: "年代待核实",
     routeRelation: "灵州道",
     intro: "本条整理青铜峡治水传说与敬水习俗线索，具体仪式、举办年代与名录身份待核实。",
     overview: "“青铜峡黄河祭祀”是本站整理地方文化线索时使用的标题。青铜峡地处宁夏引黄灌区的重要节点，黄河不仅塑造了当地地貌，也长期支撑农业生产、交通往来和聚落发展，因此形成了丰富的黄河文化记忆。",
@@ -581,7 +581,8 @@ export const heritageData = [
 
 export const categories = ['全部', '传统技艺', '传统音乐', '传统美术', '传统舞蹈', '传统戏剧', '传统民俗', '传统体育']
 export const cities = ['全部', '银川市', '石嘴山市', '吴忠市', '固原市', '中卫市']
-export const periods = ['全部', '汉唐', '宋元', '明清', '近现代', '当代']
+export const datedPeriods = ['汉唐', '宋元', '明清', '近现代', '当代']
+export const periods = ['全部', ...datedPeriods, '年代待核实']
 export const levels = ['全部', ...new Set(heritageData.map(item => item.level))]
 
 export const silkRoadRoutes = [

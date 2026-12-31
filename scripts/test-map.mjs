@@ -126,6 +126,24 @@ try {
   await cdp('Network.setBlockedURLs', { urls: ['https://*'] })
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
   await openMap(1363, 936)
+  // 冷启动只取默认图层，开启可选图层后验证真实矢量路径及重新开关。
+  const requests = await read('performance.getEntriesByType("resource").map(e => new URL(e.name).pathname)')
+  assert.deepEqual(requests.filter(path => /geo-(cities|river)-|vendor-(echarts|zrender)-/.test(path)), [])
+  for (const [layer, selector, count] of [
+    ['yellowRiver', '.yellow-river-centerline', 1],
+    ['choropleth', '.choropleth-path', 5]
+  ]) {
+    const label = find('[data-layer="' + layer + '"]')
+    const paths = 'document.querySelectorAll("' + selector + '")'
+    for (let i = 0; i < 2; i++) {
+      await read(label + '.click()')
+      await wait(paths + '.length === ' + count)
+      assert.ok(await read('Array.from(' + paths + ').every(el => el.getAttribute("d")?.length > 20)'))
+      await read(label + '.click()')
+      await wait(paths + '.length === 0')
+    }
+  }
+  console.log('On-demand river and city layers passed')
   const groups = await read('[...document.querySelectorAll(".heritage-marker")].map(el=>el.dataset.itemIds)')
   assert.deepEqual(groups.join(' ').split(' ').map(Number).sort((a,b) => a-b), heritageData.map(h => h.id))
   console.log('Default groups:', groups)
@@ -213,7 +231,12 @@ try {
   await cdp('Input.insertText', { text: '砖雕' })
   const onlyBrick = 'new URLSearchParams(location.search).get("q") === "砖雕" && ' +
     'document.querySelectorAll(".heritage-marker").length === 1 && ' +
-    find(marker(5)) + ' && !' + find('.detail-panel-body')
+    find(marker(5)) + ' && !' + find('.detail-panel-body') + ' && ' +
+    `(() => {
+      const rect = ${find(marker(5))}.getBoundingClientRect()
+      const map = document.querySelector('.leaflet-container').getBoundingClientRect()
+      return rect.left >= map.left && rect.right <= map.right && rect.top >= map.top && rect.bottom <= map.bottom
+    })()`
   await wait(onlyBrick)
   await read('history.back()')
   await checkSelection(1)
@@ -234,13 +257,13 @@ try {
   await activate('.time-filter-toggle', 'keyboard')
   const count = find('.result-count-inline strong') + '.textContent'
   await wait(count + ' === "12" && new URLSearchParams(location.search).get("period") === "明清"')
+  await read(find('.period-chart') + '.scrollIntoView({block:"center", behavior:"instant"})')
   await wait(find('.period-chart canvas'))
-  await read(find('.period-chart canvas') + '.scrollIntoView({block:"center", behavior:"instant"})')
   await pause(1100)
-  // 明清在五个时期中居中，筛选后只有这一根柱。
+  // 明清在五个时期及待核实组中排第三，筛选后只有这一根柱。
   const point = await read(`(() => {
     const r = document.querySelector('.period-chart canvas').getBoundingClientRect()
-    return { x: r.left + r.width / 2 + 10, y: r.top + r.height / 2 }
+    return { x: r.left + r.width * 2.5 / 6 + 10, y: r.top + r.height / 2 }
   })()`)
   for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
     await cdp('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 })

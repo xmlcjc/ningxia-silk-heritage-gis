@@ -116,6 +116,7 @@ const onKeydown = (event) => {
   if (event.isComposing) return
   if (event.key === 'Escape') {
     event.preventDefault()
+    event.stopPropagation()
     close()
     return
   }

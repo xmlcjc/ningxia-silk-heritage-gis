@@ -11,6 +11,7 @@
       <div><dt>批次 / 编号</dt><dd>{{ evidence.batch }} / {{ evidence.number }}</dd></div>
       <div><dt>申报地区或单位</dt><dd>{{ evidence.region }}</dd></div>
       <div><dt>代表性传承人举例</dt><dd>{{ item.inheritor || '待核实' }}</dd></div>
+      <div><dt>年代依据</dt><dd>{{ evidence.periodBasis }}</dd></div>
       <div><dt>点位依据</dt><dd>{{ evidence.locationBasis }}</dd></div>
       <div><dt>核对日期</dt><dd>{{ evidence.checkedAt }}</dd></div>
     </dl>

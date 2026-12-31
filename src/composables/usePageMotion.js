@@ -20,6 +20,7 @@ export function usePageMotion() {
   const isReduce = () => reduceQuery.matches
 
   let observer = null
+  let mutations = null
   let parallaxEls = []
   let rafId = 0
   let scrollBound = false
@@ -81,6 +82,8 @@ export function usePageMotion() {
       observer.disconnect()
       observer = null
     }
+    mutations?.disconnect()
+    mutations = null
     unbindScroll()
     parallaxEls = []
   }
@@ -137,7 +140,30 @@ export function usePageMotion() {
       }
     )
 
-    targets.forEach((el) => observer.observe(el))
+    // 仅把已注册的节点设为入场前状态。未注册的内容始终可读。
+    const observe = el => {
+      if (el.classList.contains('is-inview')) return
+      observer.observe(el)
+      el.classList.add('is-observed')
+    }
+    targets.forEach(observe)
+
+    // 仅监听动态档案区，避免逐帧扫描地图图层和图表。
+    const scope = root.querySelector('[data-reveal-scope]')
+    if (scope) {
+      const visit = (node, fn) => {
+        if (node.nodeType !== Node.ELEMENT_NODE) return
+        if (node.matches(REVEAL_SELECTOR)) fn(node)
+        node.querySelectorAll(REVEAL_SELECTOR).forEach(fn)
+      }
+      mutations = new MutationObserver(records => {
+        for (const record of records) {
+          record.removedNodes.forEach(node => visit(node, el => observer.unobserve(el)))
+          record.addedNodes.forEach(node => visit(node, observe))
+        }
+      })
+      mutations.observe(scope, { childList: true, subtree: true })
+    }
     collectParallax(root)
   }
 

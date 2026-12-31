@@ -858,7 +858,7 @@ a {
 
 html.motion-ready {
   // 页面元素：轻微上移 + 淡入（450ms）
-  [data-reveal] {
+  [data-reveal].is-observed {
     opacity: 0;
     transform: translate3d(0, 18px, 0);
     transition:
@@ -875,7 +875,7 @@ html.motion-ready {
   }
 
   // 图片：更柔和地显现（微缩放，避免位移感过强）
-  [data-reveal='image'] {
+  [data-reveal='image'].is-observed {
     transform: translate3d(0, 10px, 0) scale(0.992);
 
     &.is-inview {
@@ -884,7 +884,7 @@ html.motion-ready {
   }
 
   // 分组交错：由容器进入视口触发，子项按 60ms 依次出现（最多 10 项）
-  [data-reveal-stagger] {
+  [data-reveal-stagger].is-observed {
     > * {
       opacity: 0;
       transform: translate3d(0, 16px, 0);

@@ -170,7 +170,7 @@
         </div>
 
         <!-- 观赏视角切换器：独立于筛选栏，避免与非遗类别筛选混用 -->
-        <nav v-if="!terrainUnavailable" class="viewpoint-switcher" aria-label="观赏视角">
+        <nav v-if="!terrainUnavailable && !(isNarrow && selected)" class="viewpoint-switcher" aria-label="观赏视角">
           <span class="vs-caption">观赏视角</span>
           <button
             v-for="vp in viewpoints"
@@ -293,8 +293,8 @@ import { useRouter, useRoute } from 'vue-router'
 import * as THREE from 'three'
 import * as echarts from '@/utils/charts'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import outlineData from '@/assets/ningxia-outline.json'
-import citiesGeo from '@/assets/ningxia-cities.json'
+import outlineData from 'virtual:geo-outline'
+import cityGeo from 'virtual:geo-cities'
 import neighborsGeo from '@/data/ningxia-neighbors.geo.json'
 import { readMapFilters, syncMapQuery } from '@/utils/mapQuery'
 import { globalSelection, syncGlobalSelection } from '@/composables/useGlobalSelection'
@@ -335,6 +335,9 @@ function useStaticTerrain(reason) {
   releaseTerrain()
 }
 
+// 与首页、地图共用同一份行政边界，避免重复打包三维专用副本。
+const screenCities = cityGeo.features.map(({ properties, geometry }) => ({ ...properties, geometry }))
+
 // 静态卫星纹理采用与 build-ningxia-textures.mjs 相同的线性经纬度网格。
 // 描边独立于图片加载，即使纹理无法读取仍能显示轮廓和样本位置。
 const staticTerrain = computed(() => {
@@ -351,7 +354,7 @@ const staticTerrain = computed(() => {
   })
   return {
     outline: rings.map(r => 'M' + r.map(xy).map(({ x, y }) => x + ',' + y).join('L') + 'Z').join(' '),
-    cities: citiesGeo.cities.map(c => ({ name: c.name, ...xy(c.center) })),
+    cities: screenCities.map(c => ({ name: c.name, ...xy(c.center) })),
     points: heritageData.map(item => ({ item, ...xy([item.lng, item.lat]) }))
   }
 })
@@ -398,6 +401,9 @@ const onScreenKeydown = (event) => {
   if (mobilePanel.value !== 0) {
     event.preventDefault()
     closeMobilePanel()
+  } else if (selected.value) {
+    event.preventDefault()
+    selected.value = null
   }
 }
 const clockText = ref('')
@@ -1571,7 +1577,7 @@ onMounted(() => {
     // ---- 市域层（填充面 + 发光边界 + 流光点 + 市名） ----
     dotSpriteTex = makeDotTexture()
 
-    citiesGeo.cities.forEach((cityDef, ci) => {
+    screenCities.forEach((cityDef, ci) => {
       const group = new THREE.Group()
       const polys =
         cityDef.geometry.type === 'MultiPolygon'
@@ -2217,7 +2223,7 @@ function flyCamera(toPos, toTarget, duration = 1.3) {
 }
 
 function focusCity(name) {
-  const cityDef = citiesGeo.cities.find((c) => c.name === name)
+  const cityDef = screenCities.find((c) => c.name === name)
   if (!cityDef) return
   activeViewpoint.value = '' // 聚焦地市后不再对应任何预设视角
   const entry = cityEntries.find((c) => c.name === name)

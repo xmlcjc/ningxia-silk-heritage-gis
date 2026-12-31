@@ -40,7 +40,7 @@
         <!-- 左侧面板：搜索 / 筛选 / 图层 / 时期，均沿用现有业务状态 -->
         <aside
           class="map-sidebar card-silk"
-          :inert="!sidePanelVisible"
+          :inert="!sidePanelVisible || modalOpen"
           :class="{ 'is-collapsed': sidebarCollapsed, 'is-open': sidebarOpen }"
           aria-label="地图筛选与图层面板"
         >
@@ -175,6 +175,7 @@
                 <div class="layer-list">
                   <label
                     class="layer-item"
+                    :data-layer="layer"
                     v-for="(enabled, layer) in layers"
                     :key="layer"
                     :class="{ 'is-on': enabled }"
@@ -185,7 +186,7 @@
                     </span>
                     <span class="layer-info">
                       <span class="layer-name">{{ layerLabels[layer] }}</span>
-                      <span class="layer-desc">{{ layerMeta[layer].desc }}</span>
+                      <span class="layer-desc" role="status">{{ layerStatus[layer] || layerMeta[layer].desc }}</span>
                     </span>
                     <span class="layer-state" :class="{ 'is-off': !enabled }">{{ enabled ? layerMeta[layer].countLabel : '关闭' }}</span>
                     <span class="layer-switch">
@@ -234,14 +235,14 @@
                     type="range"
                     :value="timeValue"
                     min="0"
-                    :max="periodMap.length - 1"
+                    :max="datedPeriods.length - 1"
                     step="1"
                     class="timeline-slider"
                     :aria-label="'时期分布：' + currentPeriod"
                     @input="onTimeInput"
                   />
                   <div class="timeline-marks">
-                    <span v-for="(label, index) in periodMap" :key="index"
+                    <span v-for="(label, index) in datedPeriods" :key="index"
                           :class="{ active: timeValue === index }">
                       {{ label }}
                     </span>
@@ -262,7 +263,7 @@
         </transition>
 
         <!-- 地图主区域 -->
-        <div class="map-main">
+        <div class="map-main" :inert="modalOpen">
           <!-- 移动端：筛选与图层面板入口（桌面端隐藏） -->
           <button class="sidebar-mobile-toggle" v-show="!listOpen && !nearbyItems.length" @click="sidebarOpen = true" aria-label="打开筛选与图层面板">
             <Icon icon="gis:layers-poi" width="16" height="16" />
@@ -441,7 +442,9 @@
                   </div>
                 </div>
                 <p class="route-card-desc">{{ focusedRoute.desc }}</p>
-                <p class="route-card-chartnote">项目组绘制的示意线，史料依据待核实。图表按站内标签高亮，空间邻近不能说明历史传播。</p>
+                <p class="route-card-chartnote">项目组绘制的示意线，史料依据待核实。图表按站内标签高亮，空间邻近不能说明历史传播。
+                  <router-link :to="{ path: '/protection', query: { route: focusedRoute.name }, hash: '#proximity' }">比较古道缓冲区 →</router-link>
+                </p>
                 <div class="route-card-items-title">
                   当前关联样本 <em>{{ focusedRouteItems.length }}</em> 项
                 </div>
@@ -555,7 +558,8 @@
             ref="detailPanelEl"
             class="map-detail-panel"
             tabindex="-1"
-            role="region"
+            :role="modalOpen ? 'dialog' : 'region'"
+            :aria-modal="modalOpen || undefined"
             aria-label="非遗项目详情"
           >
             <div class="detail-panel-head">
@@ -627,10 +631,13 @@
               <h2 class="section-title">数据洞察</h2>
               <span class="deco-line"></span>
             </div>
-            <p class="sample-note">本站 {{ heritageData.length }} 条选录样本，当前筛选 {{ filteredData.length }} 条。年代按历史源流标签分组，不能据此推断历年变化或全区总量。</p>
+            <p class="sample-note">本站 {{ heritageData.length }} 条选录样本，当前筛选 {{ filteredData.length }} 条。年代按站内历史源流标签分组，年代待核实的条目单列，不参与时间轴播放。不能据此推断历年变化或全区总量。</p>
           </div>
           
-          <div class="charts-grid" data-reveal-stagger>
+          <p v-if="chartError" class="chart-link-hint" role="alert">
+            统计图表加载失败，地图仍可使用。<button type="button" class="btn btn-secondary" @click="reloadPage">刷新页面</button>
+          </p>
+          <div v-show="!chartError" ref="chartsGridRef" class="charts-grid" data-reveal-stagger>
             <div class="chart-card card-silk">
               <div class="chart-header">
                 <h3>非遗类别分布</h3>
@@ -653,7 +660,7 @@
             </div>
           </div>
 
-          <p class="chart-link-hint">点击古道查看简介并联动高亮下方图表，点击图表的切片或柱条可反向筛选地图（再次点击取消）</p>
+          <p v-if="!chartError" class="chart-link-hint">点击古道查看简介并联动高亮下方图表，点击图表的切片或柱条可反向筛选地图（再次点击取消）</p>
         </div>
       </section>
     </div>
@@ -666,13 +673,10 @@ import { useRouter, useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import gisIconData from 'virtual:gis-icons'
 import L from 'leaflet'
-import { readMapFilters, syncMapQuery } from '../utils/mapQuery'
+import { NINGXIA_BOUNDS, readMapFilters, resolveMapTarget, syncMapQuery } from '../utils/mapQuery'
 import { groupMapMarkers } from '../utils/groupMapMarkers'
-import * as echarts from '@/utils/charts'
-import { heritageData, categories, cities, periods, levels, silkRoadRoutes } from '../data/heritageData'
-import ningxiaCitiesGeo from '../data/ningxia-cities.geo.json'
+import { heritageData, categories, cities, datedPeriods, periods, levels, silkRoadRoutes } from '../data/heritageData'
 import { wgs84ToGcj02, gcj02ToWgs84, transformGeoJson } from '../utils/coordTransform'
-import yellowRiverGeo from '../data/yellow-river.geo.json'
 import { globalSelection, syncGlobalSelection } from '../composables/useGlobalSelection'
 import { ElSelect, ElOption } from 'element-plus'
 import 'element-plus/es/components/select/style/css'
@@ -697,7 +701,7 @@ const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').match
 // 统一飞行入口：降级时直接跳转，无平移缩放动画
 const flyToView = (target, zoom, duration) => {
   if (!leafletMap) return
-  if (reduceMotion) leafletMap.setView(target, zoom)
+  if (reduceMotion) leafletMap.setView(target, zoom, { animate: false })
   else leafletMap.flyTo(target, zoom, { duration })
 }
 
@@ -876,12 +880,12 @@ const activeFilterCount = computed(() =>
 )
 const hasActiveFilters = computed(() => activeFilterCount.value > 0)
 // 左侧面板当前是否可见（桌面看折叠状态，移动端看抽屉开合）
+const modalOpen = computed(() => !!selectedItem.value && !isPanelDocked.value)
 const sidePanelVisible = computed(() =>
   isMobileLayout.value ? sidebarOpen.value : !sidebarCollapsed.value
 )
 
-const periodMap = periods.slice(1)
-const currentPeriod = computed(() => periodMap[timeValue.value])
+const currentPeriod = computed(() => datedPeriods[timeValue.value])
 
 // 筛选数据（支持时间轴）
 const filteredData = computed(() => {
@@ -900,9 +904,6 @@ const filteredData = computed(() => {
 })
 
 // ========== Leaflet 地图初始化 ==========
-// 注意：maxBounds 必须大于 zoom 7 视口跨度（约 10°×7°），否则边界限制会把所有平移/飞行
-// 目标锁死在同一个中心点（视口大于边界时 Leaflet 无法同时满足两侧约束）
-const NINGXIA_BOUNDS = [[31.3, 99.5], [42.5, 113.8]]  // 以宁夏为中心的大区域
 const NINGXIA_CENTER = [37.5, 106.2]
 
 // 项目原始数据统一为 WGS84；使用高德底图（GCJ-02）时在上图前做坐标纠偏，
@@ -1141,25 +1142,20 @@ const initMap = () => {
     choroplethLayer = L.layerGroup()
     measureLayer = L.layerGroup().addTo(leafletMap)
 
-    // 黄河水系
-    renderYellowRiver()
-    // 分级填色（真实地市边界）
-    renderChoropleth()
-
     // 第一次渲染所有数据
     renderMarkers(filteredData.value)
     renderRoutes()
 
     // URL 参数优先恢复古道与点位，初始化完成前禁止回写 URL，避免首屏状态被清空
-    const hasDeepPoint = route.query.lng !== undefined || route.query.id !== undefined
+    const target = resolveMapTarget(route.query, filteredData.value)
     const initialRoute = initialState?.routeName
       ? silkRoadRoutes.find(r => r.name === initialState.routeName)
       : null
     if (initialRoute) {
-      focusRoute(initialRoute, { moveMap: !hasDeepPoint })
+      focusRoute(initialRoute, { moveMap: !target })
     }
-    if (hasDeepPoint) {
-      applyDeepLink()
+    if (target) {
+      applyDeepLink(target)
     } else if (!initialRoute) {
       fitAllMarkers()
     }
@@ -1431,34 +1427,78 @@ const fitAllMarkers = (includeRiver = false) => {
   const bounds = L.latLngBounds(filteredData.value.map(item => mapLatLng(item.lng, item.lat)))
   if (includeRiver && yellowRiverLayer) bounds.extend(yellowRiverLayer.getBounds())
   if (bounds.isValid()) {
-    leafletMap.fitBounds(bounds.pad(0.2))
+    leafletMap.fitBounds(bounds.pad(0.2), { maxZoom: 12, animate: false })
   } else {
     leafletMap.setView(NINGXIA_CENTER, 7)
   }
 }
 
-// 深链定位：档案页"在地图中查看"携带 lng/lat/zoom/id 进来时，
-// 不走 fitBounds 概览，而是直接飞到该点位并弹开它的信息气泡
-const applyDeepLink = () => {
-  if (!leafletMap) return
-  const { lng, lat, zoom, id } = route.query
-  const hasCoord = lng !== undefined && lat !== undefined && lng !== '' && lat !== ''
-  if (!hasCoord && !id) return
-  const item = id ? filteredData.value.find(d => String(d.id) === String(id)) : null
-  const targetLng = hasCoord ? Number(lng) : item?.lng
-  const targetLat = hasCoord ? Number(lat) : item?.lat
-  if (targetLng === undefined || targetLat === undefined || Number.isNaN(targetLng) || Number.isNaN(targetLat)) return
-  const z = Math.min(15, Math.max(7, Number(zoom) || 12))
-  flyToView(mapLatLng(targetLng, targetLat), z, 0.9)
-  if (item) {
-    // 同步选中态与右侧面板：URL 里的 id 与本地状态一致，后续写回 URL 时不会被误判为"已清除"
-    selectedItem.value = item
-  }
+const applyDeepLink = ({ item, lng, lat, zoom }) => {
+  selectedItem.value = item ?? null
+  flyToView(mapLatLng(lng, lat), zoom, 0.9)
 }
+
+// 保留用户已有的缩放与平移，只有筛选结果全部离开视口时才重新定位。
+function ensureResultsVisible(items) {
+  if (!leafletMap || !items.length || selectedItem.value) return
+  // 检索可能发生在上一个点位的飞行动画尚未结束时。
+  if (searchKeyword.value) leafletMap.stop()
+  const size = leafletMap.getSize()
+  const visible = items.some(item => {
+    const { x, y } = leafletMap.latLngToContainerPoint(mapLatLng(item.lng, item.lat))
+    return x >= 16 && x <= size.x - 16 && y >= 24 && y <= size.y - 16
+  })
+  if (!visible) fitAllMarkers()
+}
+
+// 默认关闭的矢量图层首次开启时才下载，关闭或离开页面后忽略迟到的结果。
+const layerStatus = ref({})
+let yellowRiverGeo
+let ningxiaCitiesGeo
+function watchOverlay(key, load, draw, getLayer) {
+  watch(() => layers.value[key], async (enabled, previous, onCleanup) => {
+    const group = getLayer()
+    if (!leafletMap || !group) return
+    if (!enabled) {
+      leafletMap.removeLayer(group)
+      return
+    }
+    let cancelled = false
+    let failed = false
+    layerStatus.value[key] = '正在加载图层…'
+    onCleanup(() => {
+      cancelled = true
+      if (!failed) delete layerStatus.value[key]
+    })
+    try {
+      const data = await load()
+      if (cancelled || !leafletMap) return
+      draw(data.default)
+      group.addTo(leafletMap)
+      delete layerStatus.value[key]
+    } catch (error) {
+      if (cancelled || !leafletMap) return
+      failed = true
+      layers.value[key] = false
+      layerStatus.value[key] = '加载失败，请刷新页面重试'
+      console.error('图层加载失败', error)
+    }
+  })
+}
+
+watchOverlay('yellowRiver', () => import('virtual:geo-river'), data => {
+  yellowRiverGeo = data
+  renderYellowRiver()
+}, () => yellowRiverLayer)
+
+watchOverlay('choropleth', () => import('virtual:geo-cities'), data => {
+  ningxiaCitiesGeo = data
+  renderChoropleth()
+}, () => choroplethLayer)
 
 // ========== 黄河水系图层 ==========
 const renderYellowRiver = () => {
-  if (!yellowRiverLayer) return
+  if (!yellowRiverLayer || !layers.value.yellowRiver || !yellowRiverGeo) return
   yellowRiverLayer.clearLayers()
   const latlngs = yellowRiverGeo.geometry.coordinates.map(c => mapLatLng(c[0], c[1]))
   const pathOptions = { pane: 'riverPane', interactive: false, lineCap: 'round', lineJoin: 'round' }
@@ -1569,7 +1609,7 @@ const choroplethStyle = (name, withClass = false) => {
 }
 
 const renderChoropleth = () => {
-  if (!choroplethLayer) return
+  if (!choroplethLayer || !layers.value.choropleth || !ningxiaCitiesGeo) return
   // 基于当前筛选结果统计各地市项目数量（而非全量数据）
   const counts = {}
   filteredData.value.forEach(h => {
@@ -1875,10 +1915,10 @@ const togglePlay = () => {
     stopPlay()
     return
   }
-  setPeriod(periodMap[0], 'timeline')
+  setPeriod(datedPeriods[0], 'timeline')
   playing.value = true
   playTimer = setInterval(() => {
-    const next = periodMap[timeValue.value + 1]
+    const next = datedPeriods[timeValue.value + 1]
     if (next) setPeriod(next, 'playback')
     else stopPlay()
   }, 1400)
@@ -1887,13 +1927,13 @@ const togglePlay = () => {
 // 手动切换时期会停止回放。时间轴、图表和下拉框共用同一个筛选值。
 function setPeriod(period, source = 'manual') {
   if (source !== 'playback') stopPlay()
-  const index = periodMap.indexOf(period)
+  const index = datedPeriods.indexOf(period)
   if (index >= 0) timeValue.value = index
   timePeriodEnabled.value = source !== 'manual' && index >= 0
-  filters.value.period = index >= 0 ? period : ''
+  filters.value.period = periods.slice(1).includes(period) ? period : ''
 }
 
-const onTimeInput = e => setPeriod(periodMap[Number(e.target.value)], 'timeline')
+const onTimeInput = e => setPeriod(datedPeriods[Number(e.target.value)], 'timeline')
 const toggleTimeFilter = () => setPeriod(timePeriodEnabled.value ? '' : currentPeriod.value, 'timeline')
 
 // ========== 交互式测距 ==========
@@ -1964,7 +2004,21 @@ const toggleMeasure = () => {
 }
 
 const onKeydown = (e) => {
+  if (e.defaultPrevented) return
+  if (modalOpen.value && e.key === 'Tab') {
+    const controls = detailPanelEl.value?.querySelectorAll('button:not(:disabled), a[href]')
+    if (!controls?.length) return
+    const first = controls[0]
+    const last = controls[controls.length - 1]
+    if (!detailPanelEl.value.contains(e.target) || e.target === (e.shiftKey ? first : last)) {
+      e.preventDefault()
+      const target = e.shiftKey ? last : first
+      target.focus()
+    }
+    return
+  }
   if (e.key !== 'Escape') return
+  if (modalOpen.value) return closeDetailPanel()
   if (nearbyItems.value.length) return closePicker()
   if (sidebarOpen.value) return toggleSidebar()
   if (listOpen.value) return toggleView()
@@ -2026,21 +2080,24 @@ function writeUrl(replace = false) {
 }
 watch(queryState, () => writeUrl(), { flush: 'post' })
 
-watch(() => route.query, query => {
+watch(() => route.query, (query, previous) => {
   if (!urlSyncReady || route.name !== 'Map') return
   const oldCity = filters.value.city
   const routeName = applyFilters(query)
-  const item = filteredData.value.find(d => String(d.id) === query.id) || null
+  const point = resolveMapTarget(query, filteredData.value)
   if ((focusedRoute.value?.name || '') !== routeName) {
     const target = silkRoadRoutes.find(x => x.name === routeName)
-    if (target) focusRoute(target, { moveMap: !item })
+    if (target) focusRoute(target, { moveMap: !point })
     else if (focusedRoute.value) exitFocus()
   }
-  if (selectedItem.value?.id !== item?.id) {
-    selectedItem.value = item
-    if (item) flyToView(mapLatLng(item.lng, item.lat), 12, 0.8)
+  if (point) {
+    const coordsChanged = !point.item && (query.lng !== previous.lng || query.lat !== previous.lat)
+    const zoomChanged = query.id === previous.id && query.zoom !== previous.zoom
+    if (selectedItem.value?.id !== point.item?.id || coordsChanged || zoomChanged) applyDeepLink(point)
+  } else {
+    selectedItem.value = null
+    if (oldCity !== filters.value.city) nextTick(() => fitAllMarkers())
   }
-  if (!item && oldCity !== filters.value.city) nextTick(() => fitAllMarkers())
   writeUrl(true)
 })
 
@@ -2049,6 +2106,7 @@ watch(filteredData, (newData) => {
   if (selectedItem.value && !newData.some(i => i.id === selectedItem.value.id)) selectedItem.value = null
   // 筛选变化即时更新，不重播入场动画
   renderMarkers(newData, false)
+  if (urlSyncReady) nextTick(() => ensureResultsVisible(newData))
   renderCharts()
   renderChoropleth()  // 行政区填色同步当前筛选口径
 }, { deep: true })
@@ -2056,10 +2114,8 @@ watch(filteredData, (newData) => {
 watch([
   () => layers.value.heritage,
   () => layers.value.routes,
-  () => layers.value.yellowRiver,
-  () => layers.value.heatmap,
-  () => layers.value.choropleth
-], ([h, r, y, heat, ch]) => {
+  () => layers.value.heatmap
+], ([h, r, heat]) => {
   if (!leafletMap) return
   if (h) {
     markerLayer.addTo(leafletMap)
@@ -2070,9 +2126,7 @@ watch([
     leafletMap.removeLayer(markerLayer)
   }
   if (r) routeLayer.addTo(leafletMap); else leafletMap.removeLayer(routeLayer)
-  if (y) yellowRiverLayer.addTo(leafletMap); else leafletMap.removeLayer(yellowRiverLayer)
   if (heat) heatmapLayer.addTo(leafletMap); else leafletMap.removeLayer(heatmapLayer)
-  if (ch) choroplethLayer.addTo(leafletMap); else leafletMap.removeLayer(choroplethLayer)
 }, { flush: 'post' })
 
 // ========== ECharts 图表 ==========
@@ -2092,7 +2146,7 @@ const chartOptionCategory = (data) => ({
 const chartOptionBar = (data) => ({
   tooltip: { trigger: 'axis' },
   grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
-  xAxis: { type: 'category', data: data.map(d => d.name), axisLabel: { fontSize: 11 } },
+  xAxis: { type: 'category', data: data.map(d => d.name), axisLabel: { fontSize: 11, interval: 0, formatter: name => name === '年代待核实' ? '待核实' : name } },
   yAxis: { type: 'value', minInterval: 1, axisLabel: { fontSize: 11 } },
   series: [{
     type: 'bar', data,
@@ -2113,13 +2167,39 @@ const buildChartData = (data) => ({
   city: cities.slice(1).map(city => ({
     name: city, value: data.filter(h => h.city === city).length
   })),
-  period: periodMap.map(p => ({
+  period: periods.slice(1).map(p => ({
     name: p, value: data.filter(h => h.period === p).length
   }))
 })
 
 // 组件存活标志：卸载后阻止延迟重试继续在已分离的 DOM 上初始化图表（防实例残留）
 let chartsAlive = false
+let echarts
+let chartObserver
+const chartsGridRef = ref(null)
+const chartError = ref(false)
+const reloadPage = () => window.location.reload()
+
+// 数据洞察位于地图下方。保持容器占位，接近视口再加载图表引擎和最新筛选结果。
+async function loadCharts() {
+  chartObserver?.disconnect()
+  try {
+    echarts = await import('@/utils/charts')
+    if (chartsAlive) initCharts()
+  } catch (error) {
+    if (!chartsAlive) return
+    chartError.value = true
+    console.error('统计图表加载失败', error)
+  }
+}
+
+function observeCharts() {
+  if (!('IntersectionObserver' in window)) return loadCharts()
+  chartObserver = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) loadCharts()
+  }, { rootMargin: '0px 0px 80px' })
+  chartObserver.observe(chartsGridRef.value)
+}
 
 const initCharts = () => {
   nextTick(() => {
@@ -2170,6 +2250,7 @@ const routeLinkKeys = computed(() => {
 const LINK_DIM = 0.15  // 联动时非关联切片/柱条/点的透明度
 
 const renderCharts = () => {
+  if (!pieChart) return
   const data = filteredData.value
   const { category, city, period } = buildChartData(data)
   const k = routeLinkKeys.value
@@ -2233,13 +2314,17 @@ const goToDetail = (id) => {
 const levelClass = (level) =>
   level === '待核实' ? 'pending' : level?.includes('国家级') ? 'national' : level?.includes('自治区级') ? 'regional' : 'municipal'
 
+function focusDetailAction() {
+  nextTick(() => detailPanelEl.value?.querySelector('.btn-primary')?.focus({ preventScroll: true }))
+}
+
 // 统一打开入口：记录来源焦点 → 打开右侧详情面板（供地图标记、列表项、同址选择面板共用）
 const openDetailPreview = (item, source = document.activeElement) => {
   if (!item) return
   lastFocusedEl = source
   selectedItem.value = item
   closePicker(false)
-  nextTick(() => detailPanelEl.value?.querySelector('.btn-primary')?.focus({ preventScroll: true }))
+  if (isPanelDocked.value) focusDetailAction()
 }
 
 // 关闭面板：归还焦点到打开前的元素（元素可能已随筛选/路由卸载，需做存在性判断）
@@ -2341,14 +2426,13 @@ const onViewportResize = () => {
   } else {
     sidebarOpen.value = false
   }
-  document.body.style.overflow = selectedItem.value && !isPanelDocked.value ? 'hidden' : ''
 }
 
 // 选中项目 → 同步标记高亮、面板尺寸与滚动锁定
-watch(selectedItem, (item) => {
-  updateMarkerSelection()
-  document.body.style.overflow = item && !isPanelDocked.value ? 'hidden' : ''
-
+watch(selectedItem, updateMarkerSelection)
+watch(modalOpen, open => {
+  document.body.style.overflow = open ? 'hidden' : ''
+  if (open) focusDetailAction()
 })
 
 // 面板开合会改变地图容器宽度，过渡结束后刷新 Leaflet 尺寸
@@ -2409,7 +2493,7 @@ const printMap = async () => {
 onMounted(() => {
   initMap()
   chartsAlive = true
-  initCharts()
+  observeCharts()
   document.addEventListener('fullscreenchange', onFullscreenChange)
   document.addEventListener('keydown', onKeydown)
   window.addEventListener('resize', onViewportResize)
@@ -2421,6 +2505,7 @@ onBeforeUnmount(() => {
   clearRouteDrawTimers()
   cancelChoroplethAnim()
   chartsAlive = false
+  chartObserver?.disconnect()
 
   // 清理底图降级提示定时器
   if (baseNoticeTimer) { clearTimeout(baseNoticeTimer); baseNoticeTimer = null }

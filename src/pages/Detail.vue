@@ -1,12 +1,12 @@
 <template>
-  <div v-if="heritage" class="detail-page">
+  <div v-if="heritage" class="detail-page" data-reveal-scope>
     <!-- ==================== 档案页头 ==================== -->
     <header class="detail-head">
       <div class="container">
         <nav class="crumb" aria-label="面包屑">
           <router-link to="/">首页</router-link>
           <span class="crumb__sep" aria-hidden="true">/</span>
-          <router-link to="/archive">数字档案</router-link>
+          <router-link :to="archiveReturn">数字档案</router-link>
           <span class="crumb__sep" aria-hidden="true">/</span>
           <span class="crumb__current" aria-current="page">{{ heritage.name }}</span>
         </nav>
@@ -52,7 +52,7 @@
                 查看区域背景模型
               </a>
               <a href="#evidence" class="head-link" @click.prevent="jumpTo('evidence')">档案依据</a>
-              <router-link to="/archive" class="head-link">
+              <router-link :to="archiveReturn" class="head-link">
                 返回档案列表
               </router-link>
             </div>
@@ -125,6 +125,13 @@
             </p>
             <p class="prose">
               {{ heritage.evidence.routeBasis }}
+            </p>
+            <p class="prose">
+              展示点距{{ proximity.tagged.name }}示意线约 {{ proximity.tagged.km.toFixed(1) }} 千米。
+              <template v-if="proximity.tagged.name !== proximity.nearest.name">最近的是{{ proximity.nearest.name }}，约 {{ proximity.nearest.km.toFixed(1) }} 千米。</template>
+              <template v-else>这是本站四条示意线中距离最近的一条。</template>
+              空间邻近不能证明历史传播关系。
+              <router-link :to="{ path: '/protection', query: { route: heritage.routeRelation }, hash: '#proximity' }">比较古道缓冲区</router-link>
             </p>
             <router-link
               :to="{ path: '/map', query: { route: heritage.routeRelation } }"
@@ -230,7 +237,7 @@
               <router-link
                 v-for="item in relatedHeritage"
                 :key="item.id"
-                :to="`/archive/${item.id}`"
+                :to="detailLink(item.id)"
                 class="related-item"
               >
                 <span class="related-thumb">
@@ -323,7 +330,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import HeritageImage from '../components/HeritageImage.vue'
 import ArchiveEvidence from '../components/ArchiveEvidence.vue'
-import { heritageData } from '../data/heritageData'
+import { heritageData, silkRoadRoutes } from '../data/heritageData'
+import { routeDistances } from '../utils/routeProximity.js'
 
 // 三维查看器按需加载，避免查看器逻辑进入首屏主包
 const ArtifactViewer = defineAsyncComponent(() => import('../components/ArtifactViewer.vue'))
@@ -333,7 +341,19 @@ const HeritageFigure = defineAsyncComponent(() => import('../components/Heritage
 const route = useRoute()
 const router = useRouter()
 
+// 列表来源只保存在当前历史记录，不污染对外分享的档案地址。
+const { archiveOrigin, archiveCard } = window.history.state || {}
+const fromArchive = typeof archiveOrigin === 'string' && router.resolve(archiveOrigin).name === 'Archive'
+const archiveReturn = fromArchive
+  ? { path: '/archive', query: router.resolve(archiveOrigin).query, state: { focusCard: archiveCard } }
+  : '/archive'
+const detailLink = id => ({
+  name: 'Detail', params: { id },
+  state: fromArchive ? { archiveOrigin, archiveCard } : {}
+})
+
 const heritage = ref(null)
+const proximity = computed(() => heritage.value && routeDistances(heritage.value, silkRoadRoutes))
 const processSteps = ref([])
 const lightboxIndex = ref(null)
 const lightboxFailed = ref(false)
@@ -353,8 +373,6 @@ const mapLink = computed(() =>
         path: '/map',
         query: {
           id: heritage.value.id,
-          lng: heritage.value.lng,
-          lat: heritage.value.lat,
           zoom: 12
         }
       }
@@ -407,7 +425,7 @@ const relatedHeritage = computed(() => {
 })
 
 const goToDetail = (id) => {
-  if (id) router.push(`/archive/${id}`)
+  if (id) router.push(detailLink(id))
 }
 
 const jumpTo = (id) => {
