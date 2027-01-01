@@ -7,13 +7,13 @@ dist/
 dist-ssr/
 *.local
 
-# 仅本机核对的档案照片、扫描模型和凭据，不纳入新提交
+# 本站展示的素材不随源码分发，内部凭据也不纳入提交
 /public/heritage/
 /public/models/*
 !/public/models/polyhaven/
 /private-media/
 
-# 三维查看器静态资源（开发与本地演示时生成）
+# 三维查看器静态资源（开发与构建时生成）
 public/viewer/
 # OSM 原始边界快照与纹理构建清单（分别由 fetch/build 脚本生成，可从公开来源重建）
 src/data/osm-boundaries.raw.json

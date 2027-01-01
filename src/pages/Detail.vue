@@ -61,7 +61,7 @@
           <figure class="head-figure">
             <template v-if="heritage.mediaWithheld">
               <HeritageImage :src="heritage.coverImage" :alt="heritage.name + '档案题签'" eager />
-              <figcaption>档案题签 · 原始图片{{ heritage.evidence.sceneNote ? '及三维素材' : '' }}的公开展示授权待核实</figcaption>
+              <figcaption>档案题签 · 此版本未附图片{{ heritage.evidence.sceneNote ? '和三维模型' : '' }}</figcaption>
             </template>
             <button
               v-else

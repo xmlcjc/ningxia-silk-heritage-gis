@@ -44,7 +44,7 @@ export const projectDeliverables = [
     verificationStatus: 'CONDITIONAL',
     route: null,
     evidence: ['src/data/heritageData.js', 'src/data/archiveEvidence.js'],
-    verificationNote: '名录级别只适用于各档案注明的正式项目。未能确认的项目身份、传承人或图像授权均标明待核实。'
+    verificationNote: '名录级别只适用于各档案注明的正式项目。未能确认的项目身份和传承人均标明待核实。'
   },
   {
     id: 'three-dimension-scenes',
@@ -53,8 +53,8 @@ export const projectDeliverables = [
     description: '三维展示成果包含5个3D高斯泼溅文件，其中3个人物场景与制砚或花儿演唱的关联待核，另2个人物仅作区域背景。',
     availability: 'AVAILABLE',
     verificationStatus: 'CONDITIONAL',
-    route: null,
-    evidence: ['src/data/localMedia.js', 'scripts/withheld-media.json'],
-    verificationNote: '五件模型的公开展示授权待核实，仅供本地核对。三个人物场景的人物身份和技艺关联待核实。李元昊和郭守敬模型仅作区域背景。'
+    route: typeof __ARCHIVE_MEDIA__ !== 'undefined' && __ARCHIVE_MEDIA__ ? '/archive/1#scene' : null,
+    evidence: ['src/data/localMedia.js', 'scripts/archive-media.json'],
+    verificationNote: '五件模型均为项目组自采，已获本站展示授权。人物场景的身份和技艺关联待核实。李元昊和郭守敬模型仅作区域背景。第三方再利用范围待核实。'
   }
 ]

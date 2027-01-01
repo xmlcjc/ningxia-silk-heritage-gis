@@ -1,4 +1,4 @@
-// 现有档案照片和模型全部待核。公开版用项目编号和首字作为档案题签。
+// 未附素材的源码副本用项目编号和首字作为档案题签。
 export function publicRecord(record) {
   const first = record.name.match(/[\u3400-\u9fff]/u)?.[0] ?? '档'
   const number = String(record.id).padStart(2, '0')

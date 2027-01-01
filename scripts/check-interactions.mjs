@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 // 在正常动画时长下检查动态节点、URL 恢复和遮罩焦点。
-export async function checkInteractions({ cdp, read, wait, size, navigate, press, demo }) {
+export async function checkInteractions({ cdp, read, wait, size, navigate, press, hasMedia }) {
   const find = selector => 'document.querySelector(' + JSON.stringify(selector) + ')'
   const click = selector => read(find(selector) + '.click()')
   const scroll = selector => read(find(selector) + '.scrollIntoView({ block: "center", behavior: "instant" })')
@@ -42,8 +42,8 @@ export async function checkInteractions({ cdp, read, wait, size, navigate, press
   await navigate('/archive/3', '.detail-nav')
   await click('.detail-nav .nav-btn:first-child')
   await wait('location.pathname === "/archive/2" && document.querySelector("h1.detail-title")?.textContent.includes("回族花儿")')
-  if (demo) {
-    await wait(find('#scene .av-launch'))
+  if (hasMedia) {
+    await wait(find('#scene .artifact-viewer'))
     await click('.head-actions a[href="#scene"]')
     await visible('#scene')
   } else {

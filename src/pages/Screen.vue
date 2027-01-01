@@ -205,7 +205,7 @@
               <p class="poi-intro">{{ selected.evidence.sceneNote }}</p>
             </div>
             <div v-else-if="selected.mediaWithheld && selected.evidence.sceneNote" class="poi-artifact poi-artifact-empty">
-              <span>三维素材的公开展示授权待核实</span>
+              <span>此版本未附三维模型</span>
             </div>
             <div v-else-if="selected.models?.length" class="poi-artifact poi-artifact-empty">
               <span>{{ selected.id === 20 ? '区域文化背景模型，非祭祀仪式实景' : '场景预览请查看完整档案' }}</span>

@@ -89,9 +89,9 @@ ningxia-silk-heritage-gis/
 ├── scripts/
 │   ├── fetch-osm-boundaries.mjs  # OpenStreetMap 行政区 relation 抓取与拼接
 │   ├── build-ningxia-textures.mjs # 地形纹理与市域边界数据生成脚本
-│   ├── withheld-media.json        # 待核原件的相对地址、字节数和 SHA-256
+│   ├── archive-media.json         # 本站展示清单，记录文件路径、字节数和 SHA-256
 │   ├── media-policy.mjs           # 原件校验与公开构建检查
-│   └── sync-viewer.mjs            # 开发及本地演示构建前同步三维查看器
+│   └── sync-viewer.mjs            # 开发及构建前同步三维查看器
 ├── public/
 │   ├── heritage/              # 可选的本地照片目录，Git 忽略
 │   ├── models/                # 可选的本地 .sog 模型，Git 忽略
@@ -110,7 +110,7 @@ ningxia-silk-heritage-gis/
 ## 功能模块
 
 ### 首页
-首页提供宁夏地理分布示意图、五市样本统计、特色档案和古道入口。公开版使用档案题签。本机具备完整素材时，开发服务和本地演示版可查看原图和三维场景。
+首页提供宁夏地理分布示意图、五市样本统计、特色档案和古道入口。完整版本展示档案照片，并提供三维场景入口。
 
 ### 项目概况
 页面按「项目介绍 → 项目基础 → 研究内容 → 技术路线 → 创新特色 → 项目成果 → 未来展望」7 个章节组织，全页仅一套吸顶章节导航（桌面吸顶、窄屏横向滚动并带渐隐提示）：
@@ -148,7 +148,7 @@ ningxia-silk-heritage-gis/
 - 周边省级行政区参照层（甘肃 / 内蒙古 / 陕西），以圆盘边界裁切并径向淡出；参照层填充与省界线统一贴合 DEM 地形，与宁夏五市省界无缝衔接；省名锚点经"点在多边形内"校验落在真实省界内；可一键隐藏切换为仅看宁夏
 - 五地市行政边界贴地渲染，市名 Sprite 标签始终面向相机；鼠标悬停时市域鎏金、边界**单点脉冲流光**（沿边界匀速跑动一个亮点）；点击相机 45° 飞行聚焦
 - 4 条丝路古道（萧关道、环灵道、长安西域道、灵州道三段）以 Catmull-Rom 平滑曲线 + 贴地流光管线呈现，各配主题色名称标牌；支持点击聚焦，聚焦后右栏名录、环形图、年代图、地市柱图自动联动（沿线项目收敛、柱图高亮）
-- 20 个样本点支持悬停与点击查看。开发服务和本地演示版提供人物场景预览，区域文化背景模型从完整档案进入。公开版保留三维地形与档案文字。
+- 20 个样本点支持悬停与点击查看。贺兰砚和回族花儿档案提供人物场景预览，区域文化背景模型从青铜峡黄河祭祀档案进入。
 - 右下角图例、返回主站；组件卸载时自动释放 Three.js 几何体 / 材质 / 纹理与 ECharts 实例
 - **减少动态效果**：系统开启「减少动态效果」时冻结星尘、流光、脉冲环与飞行线路，ECharts 关闭动画，同时保留 rAF 与全部交互；运行时切换偏好即时生效
 - **移动端数据抽屉**：左/右栏可通过顶栏按钮切换，配半透明遮罩、44px 关闭按钮，支持 Esc 关闭、点击遮罩关闭，关闭后焦点返回触发按钮；1024 横屏默认展开左栏，首屏即可看到统计数据
@@ -160,7 +160,7 @@ ningxia-silk-heritage-gis/
 ### 非遗详情
 叙事式图文排版：项目概述首字下沉、技艺特色以工序流程节点串联、文化价值与传承、丝路关联；**场景展示**区块可交互浏览实景扫描场景；图集为「首图铺满 + 两列网格」布局，点击进入灯箱查看大图（支持左右方向键循环切换、ESC 关闭）。另含传承人、地理坐标、关联古道、地图定位侧栏、相关项目推荐与上一项 / 下一项导航。
 
-**本地场景展示** 采用 3D 高斯泼溅（3DGS）重建，由自托管嵌入页 `public/viewer-embed.html` 承载，支持拖动环视、滚轮缩放与全屏。点击「载入三维场景」后按需加载。浏览器不支持 WebGL 或场景加载失败时保留封面并给出提示。
+**场景展示** 采用 3D 高斯泼溅（3DGS）重建，由自托管嵌入页 `public/viewer-embed.html` 承载，支持拖动环视、滚轮缩放与全屏。点击「载入三维场景」后按需加载。浏览器不支持 WebGL 或场景加载失败时保留封面并给出提示。
 
 ### 项目成果（`/project#results`）
 项目概况页「项目成果」栏目按统一数据层展示 5 项已核实成果：GIS 动态地图、数字档案、三维数据大屏、非遗项目数据与三维场景资源，并标注核验状态。旧 `/results` 链接会重定向到该栏目。
@@ -190,7 +190,7 @@ npm ci
 # 启动开发服务器（默认 http://localhost:3000，端口被占用时 Vite 自动递增）
 npm run dev
 
-# 构建公开版本（dist/，不含授权待核的图片和三维模型）
+# 构建公开版本（dist/，素材齐全时包含照片、图集和三维模型）
 npm run build
 
 # 本地预览生产版本
@@ -204,15 +204,15 @@ npm run preview:demo
 npm run test:all
 ```
 
-浏览器回归使用独立的临时配置，默认查找本机 Chrome、Edge 或 Chromium，也可通过 `CHROME_PATH` 指定可执行文件。已有公开构建时可单独运行 `npm run test:browser`。新克隆可直接验证公开版。本地素材完整且匹配登记值时，测试还会构建演示版并验证灯箱和三维查看器。无 WebGL 2 时验证降级提示。
+浏览器回归使用独立的临时配置，默认查找本机 Chrome、Edge 或 Chromium，也可通过 `CHROME_PATH` 指定可执行文件。`npm run test:browser` 直接测试 `dist/`。完整版本会逐张解码图片，验证灯箱、五个模型的加载和失败后重试。无 WebGL 2 时验证降级提示。无素材的源码副本会验证题签和入口隐藏状态。
 
 ### 素材核验与发布范围
 
-当前 125 张档案图片的作者、原始出处和展示授权待核实。5 个模型的采集者身份、公开展示与再利用权限也待核实。原始档案中的自采说明暂未附核验凭据。
+项目方确认，清单内 125 个图片文件（20 张封面、20 张缩略图、85 张图集照片）及 5 个三维模型均为项目组自采，许可范围为本站公开展示。第三方再利用范围待核实。具体采集人、涉及人物的单独许可、署名要求和期限按实际凭据另行记录。
 
-- 公开构建只发布 `dist/`。档案封面使用首字及编号题签，图集、人物场景和背景模型入口隐藏。地图、空间分析和三维地形大屏保留。档案原图、灯箱及三维查看器功能适用于开发服务和本地演示版。
-- `public/heritage/` 和 `public/models/*.sog` 只保留在本机，Git 和 Vercel 上传配置均排除原件。请勿对外开放含原件的开发服务或分发 `temp/demo-dist/`。旧提交、旧部署和已分发副本需要另行处理。
-- `npm run build` 从 `public/` 仅复制站点标志、字体、robots.txt 和 sitemap.xml，构建结束时检查待核文件路径、改名副本的 SHA-256 及脚本中的原件地址。核对值保存在 `scripts/withheld-media.json` 中，只用于识别文件。
+- `npm run build` 依据 `scripts/archive-media.json` 校验相对路径、字节数和 SHA-256，仅复制登记的素材、查看器和对应配置。缺件或文件内容不符时构建失败。构建后再次核验产物，排除未登记的模型、改名副本和内部凭据。
+- `public/heritage/` 和 `public/models/*.sog` 不随 Git 源码分发，项目根目录的 `.vercelignore` 也会排除这些文件。完全没有原件时构建题签版，隐藏图集和三维入口。仅推送源码不会恢复线上素材。
+- **本站完整发布**应使用含全部登记素材的环境运行 `npm run test:all`，将已验证的 `dist/` 作为静态站点产物发布，并保留单页应用的路由回退规则。上线后需检查图片能解码、查看器能加载模型。资源地址返回的 HTML 回退页也可能是 HTTP 200。
 - `npm run registers` 在 `docs/acceptance/` 生成档案核验台账、资产来源台账和 `素材授权补证清单.csv`。前两份按索引更新，补证清单首次生成后保留手工填写内容。可将证明材料放在 Git 忽略的 `private-media/` 下，以文件名和校验值对应具体版本。
 - 补证时分别记录原始来源、作者或采集者、授权方、凭据、展示和再利用范围、期限、署名要求、涉及人物的展示许可、核对人和日期。批量授权应能对应所涵盖的原件及衍生图。填表不会自动开放素材。核实后按许可范围更新公开展示内容、构建清单和测试。
 
@@ -256,7 +256,7 @@ npm run test:all
 | `liyuanhao.sog` | 青铜峡黄河祭祀（id 20，仅作区域背景） | 9.01 |
 | `guoshoujing.sog` | 青铜峡黄河祭祀（id 20，仅作区域背景） | 7.43 |
 
-- 三件场景原始档案自述为自采，采集者及公开展示授权待核实。另两件区域文化背景模型也只供本地核对。
+- 三个人物场景的身份及与制砚、花儿演唱的关联待核实。李元昊、郭守敬模型仅作区域文化背景，不能据此认定祭祀仪式现场。
 - **格式**：前三件场景由照片重建的 3DGS 点云 `.ply` 压缩为 `.sog` 格式，三件合计约 30.55 MiB。
 - **初始视角**：照片转 3DGS 场景在偏离拍摄机位的角度观察会产生伪 3D 感，`scripts/sync-viewer.mjs` 为每件场景解析原图机位并生成初始相机配置，默认复现拍摄视角
 - **重新生成**（源 `.ply` 不在仓库内，需自备）：
@@ -265,7 +265,7 @@ npm run test:all
   npx splat-transform <输入.ply> public/models/<输出.sog>
   ```
 
-- 本地演示使用 SuperSplat Viewer。开发服务启动及演示构建前，`scripts/sync-viewer.mjs` 从依赖包同步资源到 `public/viewer/`，并生成 `settings.json`。
+- 开发服务启动及构建前，`scripts/sync-viewer.mjs` 从依赖包同步 SuperSplat Viewer 到 `public/viewer/`，并生成 `settings.json`。
 
 后续如需扩展，可将数据层替换为后端 API。
 
@@ -316,7 +316,6 @@ Chrome / Edge（推荐）、Firefox、Safari。页面适配桌面与移动端，
 - 地图图标 [Font-GIS](https://github.com/Viglino/font-gis) by Jean-Marc Viglino · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - 三维查看器 [SuperSplat Viewer](https://github.com/playcanvas/supersplat-viewer) 与转换工具 [splat-transform](https://github.com/playcanvas/splat-transform) © PlayCanvas · [MIT](https://opensource.org/licenses/MIT)
 - 器物三维预览模型 [Poly Haven](https://polyhaven.com/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)（公共领域）
-- 三维实景与背景模型的采集者、公开展示授权及再利用许可待核实，公开构建已排除。
 - 非遗工艺示意图（详情页「技艺特色」区块的等距插图）使用 [anatomy](https://github.com/wheresryan22/anatomy) © Ryan · [MIT](https://opensource.org/licenses/MIT)，仅取用其等距绘图 kit（`kit/iso-kit.mjs`、`kit/lathe.mjs`、`kit/iso.css`）离线生成；示意图中的结构与数量依据公开报道，由本项目自行绘制
 
 ### 底图与数据许可

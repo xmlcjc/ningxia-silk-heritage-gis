@@ -371,8 +371,8 @@ export const heritageData = [
   }
 ].map(item => {
   const record = withEvidence(item)
-  // Node 台账读取原始索引。Vite 只为素材齐全的本地开发与演示保留原件。
-  return typeof __LOCAL_MEDIA__ === 'undefined' || __LOCAL_MEDIA__ ? localRecord(record) : publicRecord(record)
+  // Node 台账始终读取完整索引。未提供素材的源码副本使用题签。
+  return typeof __ARCHIVE_MEDIA__ === 'undefined' || __ARCHIVE_MEDIA__ ? localRecord(record) : publicRecord(record)
 })
 
 export const categories = ['全部', '传统技艺', '传统音乐', '传统美术', '传统舞蹈', '传统戏剧', '传统民俗', '传统体育']
