@@ -157,6 +157,7 @@ const navItems = [
   { path: '/map', name: 'GIS地图' },
   { path: '/screen', name: '3D大屏' },
   { path: '/archive', name: '数字档案' },
+  { path: '/communication', name: '文化传播' },
   { path: '/about', name: '关于我们' }
 ]
 

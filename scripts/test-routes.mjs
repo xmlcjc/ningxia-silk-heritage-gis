@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { once } from 'node:events'
 import { setTimeout as pause } from 'node:timers/promises'
 import { preview } from 'vite'
-import { heritageData } from '../src/data/heritageData.js'
+import { mapArchiveData as heritageData } from '../src/data/archiveData.js'
 
 const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0, open: false } })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
@@ -74,8 +74,9 @@ const routes = [
   ['/', '.home-page', ['以地理为索引，重述丝路非遗', '五市之间，非遗分布在哪里', '条古道，穿过宁夏', '从样本走向研究']],
   ['/project', '.project-page', ['研究内容', '技术路线', '项目成果']],
   ['/map', '.map-page', ['空间分布格局与历史演变脉络', '非遗类别分布', '地市分布统计', '非遗历史时期与源流分布']],
-  ['/archive', '.archive-page', ['宁夏丝路非遗档案', '选录样本', '遗产类别', '所在地市']],
-  ['/archive/1', '.detail-page', ['项目概述', '技艺特色', '文化价值与传承', '丝路关联', '档案依据', '场景展示']],
+  ['/archive', '.archive-page', ['宁夏丝路非遗档案', '图文档案', '遗产类别', '地区范围']],
+  ['/communication', '.comm-page', ['非遗向外传播影像志', '传播图景', '43 项传播影像', '收录口径与版权说明']],
+  ['/archive/1', '.detail-page', ['项目概述', '技艺特色', '文化价值与传承', '文化传播影像', '丝路关联', '档案依据', '场景展示']],
   ['/protection', '.protection-page', ['同属环灵道主题', '实地调研需要核实什么', 'GIS 支持下的保护建议', '协同发展路径']],
   ['/about', '.about-page', ['数据来源与致谢', '档案核对与署名']],
   ['/screen', '.screen-page', ['三维数据大屏', '类别分布', '名录级别', '历史源流年代分布']],
@@ -187,6 +188,14 @@ const checkScreen = async () => {
     assert.equal(await read('document.querySelectorAll(".top-list .is-active").length'), 0)
   }
   const has3d = await read('!!document.querySelector(".canvas-container canvas")')
+  if (has3d) {
+    const lightButton = 'document.querySelector(".light-toggle")'
+    assert.equal(await read(lightButton + '.ariaLabel'), '暂停光效')
+    await read(lightButton + '.click()')
+    await wait(lightButton + '.ariaLabel === "播放光效"')
+    await read(lightButton + '.click()')
+    await wait(lightButton + '.ariaLabel === "暂停光效"')
+  }
   await filter()
   await read('history.back()')
   await wait('location.search === "?id=5" && document.querySelector(".poi-name")')

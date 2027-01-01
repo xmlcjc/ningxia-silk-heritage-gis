@@ -6,11 +6,15 @@
     </div>
     <p>{{ evidence.notes }}</p>
     <dl>
-      <div><dt>正式名录名称</dt><dd>{{ evidence.officialName }}</dd></div>
-      <div><dt>保护级别</dt><dd>{{ item.level }}</dd></div>
-      <div><dt>批次 / 编号</dt><dd>{{ evidence.batch }} / {{ evidence.number }}</dd></div>
-      <div><dt>申报地区或单位</dt><dd>{{ evidence.region }}</dd></div>
-      <div><dt>代表性传承人举例</dt><dd>{{ item.inheritor || '待核实' }}</dd></div>
+      <template v-if="item.level !== '待核实'">
+        <div><dt>正式名录名称</dt><dd>{{ evidence.officialName }}</dd></div>
+        <div><dt>保护级别</dt><dd>{{ item.level }}</dd></div>
+        <div><dt>公布批次</dt><dd>{{ evidence.batch }}</dd></div>
+        <div v-if="evidence.number !== '待核实'"><dt>项目编号</dt><dd>{{ evidence.number }}</dd></div>
+        <div><dt>名录地区或单位</dt><dd>{{ evidence.region }}</dd></div>
+      </template>
+      <div v-else><dt>非遗名录身份</dt><dd>{{ evidence.identity || '未列入已核对名录，按地方文化资料收录' }}</dd></div>
+      <div v-if="item.inheritor"><dt>代表性传承人</dt><dd>{{ item.inheritor }}</dd></div>
       <div><dt>年代依据</dt><dd>{{ evidence.periodBasis }}</dd></div>
       <div><dt>点位依据</dt><dd>{{ evidence.locationBasis }}</dd></div>
       <div><dt>核对日期</dt><dd>{{ evidence.checkedAt }}</dd></div>
@@ -25,9 +29,8 @@
         <span v-if="source.reuse === 'official-citable'" class="record__badge">官方文件可引用</span>
       </div>
     </div>
-    <p class="record__note">本文所介绍的工艺与年代系编辑整理结果，仅供查阅参考，不能作为当地传承状况或正式认定的依据。</p>
-    <p v-if="item.level === '自治区级'" class="record__note">自治区名录所据表格的编号栏为空白，表内序号仅用于定位条目，不代表名录编号。</p>
-    <p class="record__note">来源标注说明：仅政府正式文件、公告与公示标为“官方文件可引用”，可作为引用依据；条目页、媒体报道与转载仅作引用来源。公开可访问不等于不受著作权保护，也不等于可自由再利用；转载或再发布前请自行确认授权。</p>
+    <p v-if="item.level !== '待核实' && evidence.number === '待核实'" class="record__note">所据名单未列独立项目编号，表内序号仅用于查找条目。</p>
+    <p class="record__note">来源标注说明：“官方文件可引用”指政府正式文件、公告与公示，其余链接为项目页、媒体报道或转载，著作权归原发布方所有。</p>
   </section>
 </template>
 

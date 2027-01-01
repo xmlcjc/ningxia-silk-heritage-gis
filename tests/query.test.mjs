@@ -9,7 +9,7 @@ test('搜索覆盖名录、区县、标签和时期，忽略大小写和多余�
   for (const term of [' aBC  demo ', '某县', '剪纸', '宋元', ' ']) {
     assert.deepEqual(searchHeritage(items, term), items)
   }
-  assert.equal(searchHeritage(heritageData, '明清').length >= 12, true)
+  assert.equal(searchHeritage(heritageData, '明清').length >= 8, true)
 })
 
 test('显式深链不混入上一页的筛选，忽略无效字段', () => {

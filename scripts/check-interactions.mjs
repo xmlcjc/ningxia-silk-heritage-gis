@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { setTimeout as pause } from 'node:timers/promises'
 
 // 在正常动画时长下检查动态节点、URL 恢复和遮罩焦点。
 export async function checkInteractions({ cdp, read, wait, size, navigate, press }) {
@@ -15,7 +16,7 @@ export async function checkInteractions({ cdp, read, wait, size, navigate, press
   await wait('[...document.querySelectorAll(".h-card")].every(el => getComputedStyle(el).opacity === "1")')
   await scroll('.pagination-section')
   await visible('.pagination-section')
-  await click('#archive-tab-1')
+  await click('#archive-tab-2')
   await wait('!document.querySelector(".pagination-section")')
   await click('#archive-tab-0')
   await wait(find('.pagination-section'))
@@ -34,11 +35,11 @@ export async function checkInteractions({ cdp, read, wait, size, navigate, press
   await visible('#archive-card-13')
   await wait('Math.abs(document.activeElement.getBoundingClientRect().top - 100) < 10')
   await navigate('/archive?city=' + encodeURIComponent('银川市'), '.h-card')
-  await wait('document.querySelectorAll(".h-card").length === 5')
+  await wait('document.querySelectorAll(".h-card").length === 11')
   await click('.h-card')
   await wait(find(back))
   await click(back)
-  await wait('new URLSearchParams(location.search).get("city") === "银川市" && document.querySelectorAll(".h-card").length === 5')
+  await wait('new URLSearchParams(location.search).get("city") === "银川市" && document.querySelectorAll(".h-card").length === 11')
   await navigate('/archive/3', '.detail-nav')
   await click('.detail-nav .nav-btn:first-child')
   await wait('location.pathname === "/archive/2" && document.querySelector("#scene .av-launch")')
@@ -62,11 +63,14 @@ export async function checkInteractions({ cdp, read, wait, size, navigate, press
   await navigate('/map?id=1', '.detail-panel-close')
   await wait('location.search === "?id=1" && document.querySelector(".detail-panel-body h2")?.textContent.includes("贺兰砚")')
   await wait(`document.querySelector('.heritage-marker[data-item-ids="1"]')`)
+  await pause(200) // 在飞行途中切换检索
   await click('.detail-panel-close')
   await read('document.querySelector(".search-section input").focus()')
   await cdp('Input.insertText', { text: '砖雕' })
   await wait('document.querySelectorAll(".heritage-marker").length === 1')
   await wait(markerVisible)
+  await pause(600) // 检查详情收起和缩放动画结束后的最终位置
+  assert.ok(await read(markerVisible), '旧点位的缩放动画覆盖了检索结果')
   await navigate('/map?id=5', '.detail-panel-close')
   await size(390, 844)
   await wait('document.activeElement.matches(".map-detail-panel[aria-modal=true] .btn-primary")')
@@ -84,20 +88,20 @@ export async function checkInteractions({ cdp, read, wait, size, navigate, press
   console.log('Map position, search Escape and mobile focus passed')
 
   await navigate('/protection?route=' + encodeURIComponent('灵州道') + '#proximity', '#proximity')
-  await wait('document.querySelectorAll("#proximity li").length === 5')
+  await wait('document.querySelectorAll("#proximity li").length === 11')
   const choose = (index, value) => read(`(() => {
     const el = document.querySelectorAll('#proximity select')[${index}]
     el.value = ${JSON.stringify(value)}
     el.dispatchEvent(new Event("change"))
   })()`)
   await choose(0, '环灵道')
-  await wait('document.querySelectorAll("#proximity li").length === 1')
+  await wait('document.querySelectorAll("#proximity li").length === 4')
   await choose(1, '25')
-  await wait('document.querySelectorAll("#proximity li").length > 1')
+  await wait('document.querySelectorAll("#proximity li").length > 4')
   await choose(2, 'different')
-  await wait('document.querySelectorAll("#proximity li").length === 5 && document.querySelector("#proximity").textContent.includes("103.8")')
+  await wait('document.querySelectorAll("#proximity li").length === 11 && document.querySelector("#proximity").textContent.includes("103.8")')
   await choose(2, 'all')
-  await wait('document.querySelectorAll("#proximity li").length === 20')
+  await wait('document.querySelectorAll("#proximity li").length === 43')
   assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'))
   console.log('Mobile route distance and buffer controls passed')
 

@@ -8,13 +8,7 @@ import { tmpdir } from 'node:os'
 import { once } from 'node:events'
 import { setTimeout as pause } from 'node:timers/promises'
 import { preview } from 'vite'
-import { heritageData } from '../src/data/heritageData.js'
-import { groupMapMarkers } from '../src/utils/groupMapMarkers.js'
-
-const box = x => ({ left: x, right: x + 20, top: 0, bottom: 40 })
-assert.deepEqual(groupMapMarkers([], box), [])
-assert.deepEqual(groupMapMarkers([0, 30, 15, 60, 60], box), [[0, 15], [30], [60, 60]])
-assert.deepEqual(groupMapMarkers([0, 30, 60], box), [[0], [30], [60]])
+import { mapArchiveData as heritageData } from '../src/data/archiveData.js'
 
 // 使用独立临时配置和调试管道，禁止向外部瓦片服务发送请求，连同底图故障降级一起测试。
 const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0, open: false } })
@@ -146,9 +140,11 @@ try {
   console.log('On-demand river and city layers passed')
   const groups = await read('[...document.querySelectorAll(".heritage-marker")].map(el=>el.dataset.itemIds)')
   assert.deepEqual(groups.join(' ').split(' ').map(Number).sort((a,b) => a-b), heritageData.map(h => h.id))
+  assert.equal(await read('document.querySelectorAll(".heritage-dot").length'), heritageData.length)
+  assert.equal(await read('document.querySelectorAll(".heritage-marker[data-item-ids*=\\" \\"]").length'), 0)
   console.log('Default groups:', groups)
   await activate(marker(1), 'keyboard')
-  await wait(find('.pick-item'))
+  await wait(find('.map-detail-panel'))
   await key('Escape', 27)
   await wait('document.activeElement === ' + find(marker(1)))
   for (const { id } of heritageData) {
@@ -181,6 +177,15 @@ try {
   await activate('.list-back')
   await wait('!' + find('.list-view-overlay'))
   console.log('Keyboard, archive links, zoom, basemap, list OK')
+  await openMap(1440, 900, '?lng=106.36&lat=38.35&zoom=10')
+  await wait(find('.sample-marker.national svg'))
+  assert.equal(await read('document.querySelectorAll(".sprout-pin svg").length'), heritageData.length)
+  assert.equal(await read('document.querySelectorAll(".sample-marker").length'), new Set(heritageData.map(d => d.level)).size)
+  assert.ok(await read('[...document.querySelectorAll(".sample-marker")].every(el => el.innerHTML === document.querySelector(".sprout-pin.tier-" + el.classList[1])?.innerHTML)'))
+  await select(31, 'mouse')
+  await wait(find('.sprout-pin.is-selected'))
+  await activate('.detail-panel-close')
+  console.log('Zoomed markers and legend match')
   for (const [w,h] of [[320,700],[375,812],[390,844],[768,1024]]) {
     await openMap(w,h)
     await select(17, 'touch')
@@ -213,7 +218,7 @@ try {
   console.log('City + item deep link OK')
   await openMap(1920,1080,'?route=' + encodeURIComponent('环灵道'))
   await wait(find('.route-item-chip'))
-  assert.match(await read(find('.route-card-desc') + '.textContent'), /沿线具体技艺传播关系待证/)
+  assert.match(await read(find('.route-card-desc') + '.textContent'), /唐宋环灵道经环州/)
   await activate('.route-item-chip')
   await checkSelection(1)
   const sharedQuery = await read('location.search')
@@ -256,19 +261,20 @@ try {
   await activate('.panel-section-head', 'keyboard')
   await activate('.time-filter-toggle', 'keyboard')
   const count = find('.result-count-inline strong') + '.textContent'
-  await wait(count + ' === "12" && new URLSearchParams(location.search).get("period") === "明清"')
+  const mingqingCount = heritageData.filter(h => h.period === '明清').length
+  await wait(count + ' === "' + mingqingCount + '" && new URLSearchParams(location.search).get("period") === "明清"')
   await read(find('.period-chart') + '.scrollIntoView({block:"center", behavior:"instant"})')
   await wait(find('.period-chart canvas'))
   await pause(1100)
-  // 明清在五个时期及待核实组中排第三，筛选后只有这一根柱。
+  // 明清在六个时期及待核实组中排第四，筛选后只有这一根柱。
   const point = await read(`(() => {
     const r = document.querySelector('.period-chart canvas').getBoundingClientRect()
-    return { x: r.left + r.width * 2.5 / 6 + 10, y: r.top + r.height / 2 }
+    return { x: r.left + r.width * 3.5 / 7 + 10, y: r.top + r.height / 2 }
   })()`)
   for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) {
     await cdp('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 })
   }
-  await wait(count + ' === "20" && !location.search')
+  await wait(count + ' === "' + heritageData.length + '" && !location.search')
   assert.equal(await read(find('.time-filter-toggle') + '.getAttribute("aria-pressed")'), 'false')
   assert.equal(await read('document.querySelectorAll(".filter-group")[2].querySelector("input").disabled'), false)
   assert.equal(await read(find('.period-flag')), null)

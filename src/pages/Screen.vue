@@ -43,11 +43,11 @@
         <div class="stat-grid">
           <div class="stat-item">
             <span class="stat-num">{{ stats.total }}</span>
-            <span class="stat-label">本站选录样本</span>
+            <span class="stat-label">地图展示点</span>
           </div>
           <div class="stat-item is-gold">
             <span class="stat-num">{{ stats.national }}</span>
-            <span class="stat-label">国家级样本</span>
+            <span class="stat-label">国家级点位</span>
           </div>
           <div class="stat-item">
             <span class="stat-num">{{ stats.cities }}</span>
@@ -59,21 +59,25 @@
           </div>
         </div>
 
-        <div class="chart-card">
-          <h2 class="chart-title"><i class="bar"></i>类别分布 · {{ scopedData.length }} 条样本</h2>
-          <div ref="pieRef" class="chart-box pie-box"></div>
-          <p class="sr-only">{{ categorySummaryText }}</p>
+        <div class="chart-card category-card">
+          <h2 class="chart-title"><i class="bar"></i>类别分布<small>{{ categoryRows.filter(d => d.value > 0).length }} 类</small></h2>
+          <div class="chart-box pie-box">
+            <CategoryDonut dark :rows="categoryRows" :active="uiState.category" :highlight="categoryHighlight"
+                           @select="toggleDim('category', $event)" />
+          </div>
         </div>
 
-        <div class="chart-card">
-          <h2 class="chart-title"><i class="bar"></i>名录级别 · {{ scopedData.length }} 条样本</h2>
+        <div class="chart-card level-card">
+          <h2 class="chart-title"><i class="bar"></i>名录级别<small>{{ scopedData.length }} 条样本</small></h2>
           <div class="level-list">
             <button
-              v-for="lv in levelStats"
+              v-for="(lv, index) in levelStats"
+              :style="{ '--accent': levelColor(lv.name), '--order': index }"
               :key="lv.name"
               type="button"
               class="level-row"
-              :class="{ 'is-active': uiState.level === lv.name }"
+              :class="{ 'is-active': uiState.level === lv.name, 'is-zero': !lv.value }"
+              :disabled="!lv.value && uiState.level !== lv.name"
               :aria-pressed="uiState.level === lv.name"
               @click="toggleDim('level', lv.name)"
             >
@@ -82,7 +86,9 @@
                 <span class="level-fill" :style="{ width: (lv.value / levelTotal * 100) + '%' }"></span>
               </span>
               <span class="level-val">{{ lv.value }}</span>
+              <span class="level-share">{{ (lv.value / levelTotal * 100).toFixed(1) }}%</span>
             </button>
+            <p v-if="!levelStats.length" class="empty-scope">当前范围暂无样本</p>
           </div>
         </div>
       </aside>
@@ -94,7 +100,7 @@
           ref="containerRef"
           class="canvas-container"
           role="img"
-          aria-label="宁夏三维地形，展示本站选录样本和古道示意走向，可通过视角按钮和右栏项目列表浏览"
+          aria-label="宁夏三维地形，展示地图展示点和古道示意走向，可通过视角按钮和右栏项目列表浏览"
         ></div>
         <div v-if="terrainUnavailable" class="terrain-fallback" :class="{ filtered: activeChips.length }">
           <div class="fallback-caption" role="status">
@@ -154,6 +160,14 @@
           </button>
           <button v-if="!terrainUnavailable" type="button" class="layer-btn" :class="{ 'is-on': showTerrain }" @click="toggleTerrain">
             <span class="reset-ico">▲</span>{{ showTerrain ? '隐藏地形' : '分层设色' }}
+          </button>
+          <button v-if="!terrainUnavailable" type="button" class="layer-btn light-toggle"
+                  :aria-label="lightsPlaying ? '暂停光效' : '播放光效'" :title="lightsPlaying ? '暂停光效' : '播放光效'"
+                  @click="lightsPlaying = !lightsPlaying">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path :d="lightsPlaying ? 'M3 2h3.5v12H3zM9.5 2H13v12H9.5z' : 'M3 1l11 7-11 7z'" />
+            </svg>
+            <span>光效</span>
           </button>
           <transition-group name="chip" tag="div" class="chip-wrap">
             <button
@@ -224,8 +238,11 @@
           </div>
         </transition>
 
-        <div v-if="!terrainUnavailable" class="stage-legend" :class="{ 'is-hidden': isNarrow && selected }">
-          <span v-for="name in displayLevels" :key="name"><i class="lg-dot" :style="{ background: levelColor(name) }"></i>{{ name }}</span>
+        <div v-if="!terrainUnavailable" class="stage-legend" :class="{ 'is-hidden': isNarrow && selected }" role="group" aria-label="三维地图图例">
+          <button v-for="name in displayLevels" :key="name" type="button" :style="{ '--accent': levelColor(name) }"
+                  :aria-pressed="uiState.level === name" @click="toggleDim('level', name)">
+            <i class="lg-dot"></i>{{ name }}
+          </button>
           <span class="lg-route"><i></i>古道示意</span>
         </div>
       </div>
@@ -240,20 +257,23 @@
       >
         <button type="button" class="panel-close" aria-label="关闭图表与榜单面板" @click="closeMobilePanel">×</button>
         <div class="chart-card flex-card">
-          <h2 class="chart-title"><i class="bar"></i>五地市 · 本站 {{ stats.total }} 条样本</h2>
+          <h2 class="chart-title"><i class="bar"></i>五地市分布<small>{{ stats.total }} 个展示点</small></h2>
           <div ref="cityRef" class="chart-box"></div>
           <p class="sr-only">{{ citySummaryText }}</p>
         </div>
 
         <div class="chart-card flex-card">
-          <h2 class="chart-title"><i class="bar"></i>历史源流年代分布 · {{ scopedData.length }} 条</h2>
-          <div ref="periodRef" class="chart-box"></div>
+          <h2 class="chart-title"><i class="bar"></i>历史源流年代分布<small>{{ scopedData.length }} 条</small></h2>
+          <div class="chart-box">
+            <div ref="periodRef" class="period-plot"></div>
+            <p v-if="!scopedData.length" class="empty-scope">当前范围暂无样本</p>
+          </div>
           <p class="sr-only">{{ periodSummaryText }}</p>
         </div>
 
         <div class="chart-card flex-card">
-          <h2 class="chart-title"><i class="bar"></i>{{ listTitle }}</h2>
-          <p v-if="!cityItemList.length">暂无匹配样本，请调整筛选。</p>
+          <h2 class="chart-title"><i class="bar"></i>{{ uiState.route || uiState.city || '本站选录' }}<small>{{ cityItemList.length }} 条</small></h2>
+          <p v-if="!cityItemList.length" class="empty-scope">暂无匹配样本，请调整筛选。</p>
           <ul v-else class="top-list">
             <li
               v-for="(item, index) in cityItemList"
@@ -268,7 +288,7 @@
               >
                 <span class="top-index">{{ String(item.id).padStart(2, '0') }}</span>
                 <span class="top-name">{{ item.name }}</span>
-                <span class="top-city" :class="`lv-${uiState.city ? item.level : ''}`">
+                <span class="top-city" :style="{ color: uiState.city ? levelColor(item.level) : '' }">
                   {{ uiState.city ? item.level : item.city }}
                 </span>
               </button>
@@ -292,6 +312,8 @@ import SceneFrame from '@/components/SceneFrame.vue'
 import { useRouter, useRoute } from 'vue-router'
 import * as THREE from 'three'
 import * as echarts from '@/utils/charts'
+import CategoryDonut from '@/components/CategoryDonut.vue'
+import { countBy, updateBarChart, onBarPick } from '@/utils/heritageCharts'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import outlineData from 'virtual:geo-outline'
 import cityGeo from 'virtual:geo-cities'
@@ -303,13 +325,8 @@ import satUrl from '@/assets/textures/nx_sat.webp'
 import dispUrl from '@/assets/textures/nx_disp.jpg'
 import normalUrl from '@/assets/textures/nx_normal.jpg'
 import hillshadeUrl from '@/assets/textures/nx_hillshade.png'
-import {
-  heritageData,
-  categories,
-  cities,
-  periods,
-  silkRoadRoutes
-} from '@/data/heritageData.js'
+import { cities, periods, silkRoadRoutes } from '@/data/heritageData.js'
+import { archiveCategories as categories, mapArchiveData as heritageData } from '@/data/archiveData.js'
 
 // 器物三维转盘按需加载：仅在下钻卡片打开且条目无实景场景时才拉取 GLTFLoader 代码
 const ArtifactModel = defineAsyncComponent(() => import('@/components/ArtifactModel.vue'))
@@ -358,7 +375,7 @@ const staticTerrain = computed(() => {
     points: heritageData.map(item => ({ item, ...xy([item.lng, item.lat]) }))
   }
 })
-const pieRef = ref(null)
+
 const cityRef = ref(null)
 const periodRef = ref(null)
 const selected = ref(null)
@@ -436,41 +453,29 @@ const scopedData = computed(() => {
   return list
 })
 
-const levelColors = { 国家级: '#ffc857', 自治区级: '#c2a878', 市级: '#9eb7c5', 待核实: '#e2d9ce' }
+const levelColors = { 国家级: '#ffcb68', 自治区级: '#50e3c1', 市级: '#8cbaff', 县级: '#ff8b74', 待核实: '#c3b8ef' }
 const displayLevels = [...new Set(heritageData.map(item => item.level))]
   .sort((a, b) => Object.keys(levelColors).indexOf(a) - Object.keys(levelColors).indexOf(b))
 const levelColor = name => levelColors[name] ?? levelColors.待核实
+// 保留全部级别，数量归零的行淡隐而不是直接移除，恢复筛选时再平滑长回。
 const levelStats = computed(() =>
   displayLevels
     .map((name) => ({ name, value: scopedData.value.filter((d) => d.level === name).length }))
-    .filter((d) => d.value > 0)
 )
 
 const levelTotal = computed(() => levelStats.value.reduce((s, d) => s + d.value, 0))
 
-// 图表文本替代：与 initCharts 使用同一份数据口径，供屏幕阅读器读取
-const categorySummaryText = computed(() => {
-  const rows = categories
-    .slice(1)
-    .map((c) => ({ name: c, value: scopedData.value.filter((d) => d.category === c).length }))
-    .filter((d) => d.value > 0)
-  return `项目类别分布：${rows.map((d) => `${d.name} ${d.value} 项`).join('，')}。`
+// 类别与年代同样保留零值行，让扇区、横条在筛选切换时收拢到 0 并平滑过渡。
+const categoryRows = computed(() => countBy(scopedData.value, 'category', categories))
+const periodRows = computed(() => countBy(scopedData.value, 'period', periods))
+const cityRows = countBy(heritageData, 'city', cities)
+const categoryHighlight = computed(() => {
+  const name = uiState.category || selected.value?.category
+  return name ? new Set([name]) : null
 })
-
-const citySummaryText = computed(() => {
-  const rows = cities
-    .slice(1)
-    .map((c) => ({ name: c.replace('市', ''), value: heritageData.filter((d) => d.city === c).length }))
-  return `五地市项目数量：${rows.map((d) => `${d.name} ${d.value} 项`).join('，')}。`
-})
-
-const periodSummaryText = computed(() => {
-  const rows = periods
-    .slice(1)
-    .map((p) => ({ name: p, value: scopedData.value.filter((d) => d.period === p).length }))
-    .filter((d) => d.value > 0)
-  return `历史源流年代：${rows.map((d) => `${d.name} ${d.value} 项`).join('，')}。`
-})
+const citySummaryText = '五地市项目数量：' + cityRows.map(d => `${d.name} ${d.value} 项`).join('，')
+const periodSummaryText = computed(() => '历史源流年代：' +
+  periodRows.value.filter(d => d.value).map(d => `${d.name} ${d.value} 项`).join('，'))
 
 // 静态和三维模式共用全部样本入口，避免仅能用鼠标访问部分点位。
 const cityItemList = computed(() => scopedData.value.filter(item =>
@@ -483,8 +488,6 @@ const visibleIds = computed(() => new Set(cityItemList.value.map(item => item.id
 watch(visibleIds, ids => {
   if (selected.value && !ids.has(selected.value.id)) selected.value = null
 })
-
-const listTitle = computed(() => `${uiState.route || uiState.city || '本站选录'} · ${cityItemList.value.length} 条`)
 
 // 悬停地级市的悬浮信息卡内容
 const hoverCardData = computed(() => {
@@ -595,6 +598,8 @@ let groundSamplerWorld = null
 let terrainBounds = null
 // 地形分层设色：默认关闭（地形仅显示暗色卫星影像），开启后按海拔高程叠加彩色色层
 const showTerrain = ref(false)
+// 大屏光效可单独暂停，不改变相机或入场动画的系统偏好。
+const lightsPlaying = ref(true)
 let terrainTintMat = null
 let terrainTintMesh = null
 let reduceMotion = false
@@ -778,10 +783,10 @@ onMounted(() => {
   terrainTimer = setTimeout(() => useStaticTerrain('三维地形载入超时'), 45000)
 
   scene = new THREE.Scene()
-  scene.background = new THREE.Color('#1d1510')
+  scene.background = new THREE.Color('#091922')
   // 雾效与最大观察距离（400）协调：原 240/480 在拉远时会把地形吞掉约 2/3，
   // 后移到 300/620，最远处仍保留地形轮廓，默认距离 160 不受影响。
-  scene.fog = new THREE.Fog('#1d1510', 300, 620)
+  scene.fog = new THREE.Fog(scene.background, 300, 620)
 
   camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000)
   // 相机置于南侧向北 45° 俯视 → 画面上北下南、左西右东
@@ -1244,7 +1249,7 @@ onMounted(() => {
   fillLight.position.set(-70, 40, -30)
   scene.add(fillLight)
 
-  // ---- 无限鎏金网格地面（参考 demo0 的 infiniteGrid，换为暖色） ----
+  // ---- 青灰网格地面 ----
   gridFloorGeo = new THREE.PlaneGeometry(1800, 1800, 1, 1)
   gridFloorGeo.rotateX(-Math.PI / 2)
   gridFloorMat = new THREE.ShaderMaterial({
@@ -1254,8 +1259,8 @@ onMounted(() => {
     uniforms: {
       uCell: { value: 4.0 },
       uSection: { value: 20.0 },
-      uColorCell: { value: new THREE.Color('#6d4c22') },
-      uColorSection: { value: new THREE.Color('#c08f3c') },
+      uColorCell: { value: new THREE.Color('#2d656b') },
+      uColorSection: { value: new THREE.Color('#69afb1') },
       uFadeStart: { value: 130.0 },
       uFadeEnd: { value: 430.0 },
       uOpacity: { value: 0.0 }
@@ -1331,11 +1336,11 @@ onMounted(() => {
       varying float vAlpha;
       void main() {
         vec3 p = position;
-        p.y += sin(uTime * 0.22 + aPhase) * aAmp;
-        p.x += cos(uTime * 0.16 + aPhase) * aAmp * 0.35;
+        p.y += sin(uTime * 0.32 + aPhase) * aAmp;
+        p.x += cos(uTime * 0.24 + aPhase) * aAmp * 0.55;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp(3.4 * (300.0 / -mv.z), 1.2, 7.0);
+        gl_PointSize = clamp((2.0 + aAmp * 0.26) * (300.0 / -mv.z), 1.5, 12.0);
         float twinkle = 0.55 + 0.45 * sin(uTime * 1.6 + aPhase * 3.1);
         float far = 1.0 - smoothstep(230.0, 470.0, -mv.z);
         vAlpha = twinkle * far;
@@ -1347,7 +1352,7 @@ onMounted(() => {
       varying float vAlpha;
       void main() {
         float r = distance(gl_PointCoord, vec2(0.5));
-        float a = smoothstep(0.5, 0.0, r);
+        float a = 1.0 - smoothstep(0.0, 0.5, r);
         gl_FragColor = vec4(uColor, a * vAlpha * uOpacity);
       }
     `
@@ -1496,7 +1501,7 @@ onMounted(() => {
         uniform vec3 uColor;
         varying float vFrac;
         void main() {
-          float edgeFade = smoothstep(0.0, 0.06, vFrac) * smoothstep(1.0, 0.9, vFrac);
+          float edgeFade = smoothstep(0.0, 0.06, vFrac) * (1.0 - smoothstep(0.9, 1.0, vFrac));
           float dash = fract(vFrac * 4.0 - uTime * 0.35);
           float glow = smoothstep(0.0, 0.12, dash) * (1.0 - smoothstep(0.2, 0.45, dash));
           float a = edgeFade * (0.07 + 0.8 * glow);
@@ -1512,10 +1517,8 @@ onMounted(() => {
     heritageData.forEach((item) => {
       const [wx, wz] = project([item.lng, item.lat])
       const groundY = sampleGround(item.lng, item.lat) * DISP_SCALE
-      // POI 颜色层级：国家级=鎏金，自治区级=砂黄，市级=暖灰（与图例一致）
-      const color = new THREE.Color(
-        levelColor(item.level)
-      )
+      // 点位、图例和名录条共用级别色。
+      const color = new THREE.Color(levelColor(item.level))
 
       const group = new THREE.Group()
 
@@ -1530,7 +1533,7 @@ onMounted(() => {
       })
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 20), headMat)
       head.position.y = 1.2
-      glowHeads.push({ mesh: head, phase: item.id * 0.7 })
+      glowHeads.push({ mesh: head, beam, phase: item.id * 0.7 })
 
       const ringMat = new THREE.MeshBasicMaterial({
         color, transparent: true, opacity: 0.9,
@@ -1970,21 +1973,20 @@ onMounted(() => {
   renderer.domElement.addEventListener('wheel', onWheelHandler, { passive: true })
 
   // ---- 动画 ----
-  const clock = new THREE.Clock()
+  let lastFrame = performance.now()
   let elapsed = 0
-  const animate = () => {
+  let lightTime = 0
+  const animate = (now) => {
     animationId = requestAnimationFrame(animate)
-    const delta = clock.getDelta()
+    // 切回标签页时不快进，暂停期间相机、图表、筛选仍然响应。
+    const delta = Math.min(.25, Math.max(0, (now - lastFrame) / 1000))
+    lastFrame = now
     elapsed += delta
+    const lightDelta = lightsPlaying.value ? delta : 0
+    lightTime += lightDelta
 
-    if (reduceMotion) {
-      // 减少动态效果：金色扫描线停在不可见位置，飘浮粒子不推进
-      uniforms.uRiseTime.value = 2
-    } else {
-      uniforms.uRiseTime.value =
-        uniforms.uRiseTime.value >= 0.5 ? -0.8 : uniforms.uRiseTime.value + 0.003
-      updateFly(delta)
-    }
+    uniforms.uRiseTime.value = reduceMotion ? 2 : (lightTime * .18) % 1.3 - .8
+    if (lightDelta && !reduceMotion) updateFly(lightDelta)
 
     // ---- 相机飞行 ----
     if (cameraTween) {
@@ -2003,33 +2005,26 @@ onMounted(() => {
       m.headMat.opacity = m.active
     }
 
-    if (reduceMotion) {
-      // 减少动态效果：脉冲环、光晕头与古道流光使用固定值
-      for (const r of pulseRings) {
-        r.mesh.scale.set(1, 1, 1)
-        r.material.opacity = 0.35 * r.marker.active
-      }
-      for (const h of glowHeads) h.mesh.scale.set(1, 1, 1)
-      if (arcMaterial) arcMaterial.uniforms.uTime.value = 0
-    } else {
-      for (const r of pulseRings) {
-        const t = (elapsed * 0.55 + r.phase) % 1
-        const s = 0.7 + t * 1.9
-        r.mesh.scale.set(s, s, s)
-        r.material.opacity = (1 - t) * 0.85 * r.marker.active
-      }
-      for (const h of glowHeads) {
-        const s = 1 + 0.18 * Math.sin(elapsed * 3.2 + h.phase)
-        h.mesh.scale.set(s, s, s)
-      }
-      if (arcMaterial) arcMaterial.uniforms.uTime.value = elapsed
+    // 各点错峰呼吸，光柱跟随顶端的浮动，底部始终贴地。
+    for (const r of pulseRings) {
+      const t = (lightTime * .48 + r.phase) % 1
+      r.mesh.scale.setScalar(.7 + t * 1.9)
+      r.material.opacity = Math.min(1, t * 9) * (1 - t) * .85 * r.marker.active
     }
+    for (const h of glowHeads) {
+      const wave = Math.sin(lightTime * 1.8 + h.phase)
+      h.mesh.scale.setScalar(1 + .15 * wave)
+      h.mesh.position.y = 1.35 + .37 * wave
+      h.beam.scale.y = h.mesh.position.y - .05
+      h.beam.position.y = .05 + h.beam.scale.y / 2
+    }
+    if (arcMaterial) arcMaterial.uniforms.uTime.value = lightTime
 
-    // ---- 背景：鎏金网格与星尘淡入 ----
+    // ---- 背景网格与星尘淡入 ----
     const bgIn = reduceMotion ? 1 : Math.min(1, Math.max(0, (elapsed - 0.15) / 1.6))
     if (gridFloorMat) gridFloorMat.uniforms.uOpacity.value = bgIn * 0.7
     if (dustMat) {
-      dustMat.uniforms.uTime.value = reduceMotion ? 0 : elapsed
+      dustMat.uniforms.uTime.value = lightTime
       dustMat.uniforms.uOpacity.value = bgIn
     }
 
@@ -2069,7 +2064,7 @@ onMounted(() => {
       c.lineMat.color.lerp(targetCol, 0.1)
       c.labelMat.color.lerp(targetCol, 0.1)
 
-      if (!reduceMotion) c.runT = (c.runT + delta * 0.14) % 1
+      c.runT = (c.runT + lightDelta * 0.14) % 1
       sampleRing(c, c.runT, _runnerTmp)
       c.trailPos[0] = _runnerTmp.x
       c.trailPos[1] = _runnerTmp.y
@@ -2079,7 +2074,7 @@ onMounted(() => {
 
     // ---- 丝路古道淡入（市域升起之后依次显现） ----
     for (const r of routeEntries) {
-      const t = Math.min(1, Math.max(0, (elapsed - r.start) / 1.0))
+      const t = reduceMotion ? 1 : Math.min(1, Math.max(0, elapsed - r.start))
       const e = 1 - Math.pow(1 - t, 3)
       // 聚焦某条古道时，其余古道淡化，聚焦项提亮（与 GIS 地图的强调逻辑一致）
       const isFocus = uiState.route === r.name
@@ -2141,7 +2136,7 @@ onMounted(() => {
     controls.update()
     renderer.render(scene, camera)
   }
-  animate()
+  animate(lastFrame)
 
   // 尺寸同步：只在布局稳定后读取容器尺寸，避免 resize 事件早于 flex/媒体查询重排时读到上一帧尺寸
   const syncRendererSize = () => {
@@ -2171,7 +2166,6 @@ onMounted(() => {
       n.sprite.scale.set(neighborScale, neighborScale * (140 / 512), 1)
     }
     if ((framingChanged || aspectChanged) && activeViewpoint.value) applyViewpoint(activeViewpoint.value, true)
-    charts.forEach((c) => c && c.resize())
   }
   // 合并同一帧内的多次请求（连续拖拽窗口只更新一次）
   resizeHandler = () => {
@@ -2379,61 +2373,6 @@ watch(selected, item => {
   if (item && isNarrow.value && mobilePanel.value) closeMobilePanel()
 })
 
-// 地图状态 → 图表高亮
-function syncChartHighlight() {
-  const pie = charts[0]
-  const cityChart = charts[1]
-  const periodChart = charts[2]
-  if (!pie) return
-  pie.dispatchAction({ type: 'downplay', seriesIndex: 0 })
-  cityChart.dispatchAction({ type: 'downplay', seriesIndex: 0 })
-  periodChart.dispatchAction({ type: 'downplay', seriesIndex: 0 })
-
-  const catHL = uiState.category || (selected.value ? selected.value.category : '')
-  const cityHL = uiState.city || (selected.value ? selected.value.city : '')
-  if (catHL) pie.dispatchAction({ type: 'highlight', seriesIndex: 0, name: catHL })
-  // 聚焦古道时，高亮沿线项目涉及的各地市柱条
-  if (uiState.route) {
-    const routeCities = new Set(scopedData.value.map((d) => d.city.replace('市', '')))
-    routeCities.forEach((name) => {
-      cityChart.dispatchAction({ type: 'highlight', seriesIndex: 0, name })
-    })
-  } else if (cityHL) {
-    cityChart.dispatchAction({
-      type: 'highlight', seriesIndex: 0, name: cityHL.replace('市', '')
-    })
-  }
-  if (uiState.period) {
-    periodChart.dispatchAction({ type: 'highlight', seriesIndex: 0, name: uiState.period })
-  }
-}
-watch(uiState, syncChartHighlight, { deep: true })
-watch(selected, syncChartHighlight)
-
-// 选中地市/古道 → 类别环形图、年代条按范围刷新数据
-function refreshScopedCharts() {
-  const pie = charts[0]
-  const periodChart = charts[2]
-  if (!pie || !periodChart) return
-  const data = scopedData.value
-
-  const catData = categories
-    .slice(1)
-    .map((c) => ({ name: c, value: data.filter((d) => d.category === c).length }))
-    .filter((d) => d.value > 0)
-  pie.setOption({ series: [{ data: catData }] })
-
-  const periodCounts = periods
-    .slice(1)
-    .map((p) => ({ name: p, value: data.filter((d) => d.period === p).length }))
-    .filter((d) => d.value > 0)
-  periodChart.setOption({
-    yAxis: { data: periodCounts.map((d) => d.name) },
-    series: [{ data: periodCounts.map((d) => d.value) }]
-  })
-}
-watch(() => [uiState.city, uiState.route], refreshScopedCharts)
-
 // ================= 标签 / 光点纹理工厂 =================
 function makeDotTexture() {
   const c = document.createElement('canvas')
@@ -2523,135 +2462,44 @@ function makeRouteLabelTexture(name, color) {
 }
 
 // ================= ECharts =================
-const charts = []
+let cityChart, periodChart
 const onMotionPreferenceChange = (event) => {
   reduceMotion = event.matches
   if (controls) controls.enableDamping = !reduceMotion
-  charts.forEach((chart) => chart?.setOption({ animation: !reduceMotion }))
+  drawCities()
+  drawPeriods()
 }
-const AXIS = 'rgba(255,248,231,0.45)'
-const SPLIT = 'rgba(255,248,231,0.06)'
+
+const cityHighlight = computed(() => {
+  if (uiState.route) return new Set(scopedData.value.map(item => item.city))
+  const name = uiState.city || selected.value?.city
+  return name ? new Set([name]) : null
+})
+const periodHighlight = computed(() => {
+  const name = uiState.period || selected.value?.period
+  return name ? new Set([name]) : null
+})
+
+function drawCities() {
+  updateBarChart(cityChart, cityRows, {
+    dark: true, reduced: reduceMotion, highlight: cityHighlight.value
+  })
+}
+function drawPeriods() {
+  updateBarChart(periodChart, periodRows.value, {
+    dark: true, period: true, reduced: reduceMotion, highlight: periodHighlight.value
+  })
+}
+watch(cityHighlight, drawCities)
+watch([periodRows, periodHighlight], drawPeriods)
 
 function initCharts() {
-  // 类别环形
-  const catData = categories
-    .slice(1)
-    .map((c) => ({ name: c, value: scopedData.value.filter((d) => d.category === c).length }))
-    .filter((d) => d.value > 0)
-
-  // 类别色板改为品牌色系（鎏金/琥珀/赭石 + 低饱和对比色），去掉青蓝
-  const palette = ['#ffc857', '#d9a05b', '#c792ea', '#7ee787', '#ff9d76', '#e8c468', '#f78c6c']
-  const pie = echarts.init(pieRef.value)
-  pie.setOption({
-    color: palette,
-    animationDuration: 1500,
-    animationEasing: 'elasticOut',
-    animationDelay: (idx) => idx * 130,
-    tooltip: {
-      trigger: 'item',
-      formatter: '{b}: {c} 项 ({d}%)',
-      confine: true,
-      backgroundColor: 'rgba(29,21,16,0.92)',
-      borderColor: 'rgba(212,160,23,0.55)',
-      borderWidth: 1,
-      padding: [7, 11],
-      textStyle: { color: '#f5e6c8', fontSize: 11 },
-      // 固定出现在鼠标上方，避免遮住正在悬停的扇区
-      position: (point, params, dom, rect, size) => {
-        const x = Math.min(point[0] + 12, size.viewSize[0] - size.contentSize[0] - 2)
-        const y = Math.max(2, point[1] - size.contentSize[1] - 12)
-        return [Math.max(2, x), y]
-      }
-    },
-    legend: {
-      bottom: 2, icon: 'circle', itemWidth: 9, itemHeight: 9,
-      textStyle: { color: AXIS, fontSize: 10.5 }
-    },
-    series: [
-      {
-        type: 'pie', radius: ['50%', '76%'], center: ['50%', '42%'],
-        avoidLabelOverlap: true,
-        itemStyle: { borderColor: '#1d1510', borderWidth: 2 },
-        label: { show: false },
-        emphasis: { scaleSize: 9 },
-        data: catData
-      }
-    ]
-  })
-  charts.push(pie)
-  pie.on('click', (p) => toggleDim('category', p.name))
-
-  // 地市柱图
-  const cityCounts = cities
-    .slice(1)
-    .map((c) => ({ name: c.replace('市', ''), value: heritageData.filter((d) => d.city === c).length }))
-
-  const cityChart = echarts.init(cityRef.value)
-  cityChart.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    grid: { left: 8, right: 16, top: 18, bottom: 4, containLabel: true },
-    xAxis: {
-      type: 'category', data: cityCounts.map((d) => d.name),
-      axisLine: { lineStyle: { color: 'rgba(255,248,231,0.2)' } },
-      axisLabel: { color: AXIS, fontSize: 9, interval: 0 }, axisTick: { show: false }
-    },
-    yAxis: {
-      type: 'value', minInterval: 1,
-      axisLabel: { color: AXIS, fontSize: 10 },
-      splitLine: { lineStyle: { color: SPLIT } }
-    },
-    series: [
-      {
-        type: 'bar', data: cityCounts.map((d) => d.value),
-        barWidth: '46%',
-        itemStyle: {
-          borderRadius: [4, 4, 0, 0],
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: '#ffd98a' }, { offset: 1, color: '#c07f2e' }
-          ])
-        }
-      }
-    ]
-  })
-  charts.push(cityChart)
-  cityChart.on('click', (p) => toggleDim('city', p.name + '市'))
-
-  // 年代横向条
-  const periodCounts = periods
-    .slice(1)
-    .map((p) => ({ name: p, value: scopedData.value.filter((d) => d.period === p).length }))
-    .filter((d) => d.value > 0)
-
-  const periodChart = echarts.init(periodRef.value)
-  periodChart.setOption({
-    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
-    grid: { left: 8, right: 24, top: 12, bottom: 4, containLabel: true },
-    xAxis: {
-      type: 'value', minInterval: 1,
-      axisLabel: { color: AXIS, fontSize: 10 },
-      splitLine: { lineStyle: { color: SPLIT } }
-    },
-    yAxis: {
-      type: 'category', inverse: true, data: periodCounts.map((d) => d.name),
-      axisLine: { lineStyle: { color: 'rgba(255,248,231,0.2)' } },
-      axisLabel: { color: AXIS, fontSize: 10 }, axisTick: { show: false }
-    },
-    series: [
-      {
-        type: 'bar', data: periodCounts.map((d) => d.value),
-        barWidth: '52%',
-        itemStyle: {
-          borderRadius: [0, 4, 4, 0],
-          color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-            { offset: 0, color: '#8b4513' }, { offset: 1, color: '#c9a84c' }
-          ])
-        },
-        label: { show: true, position: 'right', color: AXIS, fontSize: 10 }
-      }
-    ]
-  })
-  charts.push(periodChart)
-  periodChart.on('click', (p) => toggleDim('period', p.name))
+  cityChart = echarts.init(cityRef.value)
+  periodChart = echarts.init(periodRef.value)
+  drawCities()
+  drawPeriods()
+  onBarPick(cityChart, name => toggleDim('city', name))
+  onBarPick(periodChart, name => toggleDim('period', name), true)
 }
 
 // ================= 时钟 =================
@@ -2677,7 +2525,8 @@ function resizePanels() {
     isNarrow.value = narrow
     mobilePanel.value = 0
   }
-  charts.forEach(c => c.resize())
+  cityChart?.resize()
+  periodChart?.resize()
 }
 function onContextLost() {
   useStaticTerrain('三维图形上下文已丢失')
@@ -2687,7 +2536,8 @@ onBeforeUnmount(() => {
   clearTimeout(terrainTimer)
   clearTimeout(focusTimer)
   window.removeEventListener('resize', resizePanels)
-  charts.forEach(c => c.dispose())
+  cityChart?.dispose()
+  periodChart?.dispose()
   clearInterval(clockTimer)
   if (!terrainUnavailable.value) releaseTerrain()
 
@@ -2760,34 +2610,21 @@ function releaseTerrain() {
 
 <style lang="scss" scoped>
 .screen-page {
-  // 大屏主题色板（呼应主站：赭石 · 鎏金 · 宣纸）
-  --scr-gold-light: var(--color-secondary-light);
-  --scr-text: var(--screen-cream);
-  --scr-border: rgba(212, 160, 23, 0.16);
-  --scr-warm: rgba(33, 23, 17, 0.78);
-
+  --scr-gold-light: #ffdb98;
+  --scr-edge: rgba(140, 199, 203, .21);
+  --scr-glass: rgba(11, 30, 39, .89);
+  --scr-muted: #a3bfc4;
+  --scr-tile: linear-gradient(125deg, #152f38ed, #10262ff0 60%, #0c202bf5);
+  --scr-spacing: clamp(10px, 1.65vh, 22px);
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse 95% 55% at 50% -10%, rgba(212, 160, 23, 0.15), transparent 62%),
-    radial-gradient(ellipse 65% 48% at 10% 108%, rgba(139, 69, 19, 0.24), transparent 60%),
-    radial-gradient(ellipse 65% 48% at 90% 108%, rgba(139, 69, 19, 0.2), transparent 60%),
-    linear-gradient(180deg, #23190f 0%, var(--screen-ink) 46%, #150e0a 100%);
-
-  // 极淡丝绸斜纹（全局，位于内容之下）
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      repeating-linear-gradient(45deg, transparent 0 42px, rgba(212, 160, 23, 0.028) 42px 43px),
-      repeating-linear-gradient(-45deg, transparent 0 42px, rgba(212, 160, 23, 0.022) 42px 43px);
-  }
+  color: #edf4ef;
+  font-variant-numeric: tabular-nums;
+  background: radial-gradient(ellipse at 50% 0%, #17323c, #091922 65%);
 }
 
 /* ============ 标题栏 ============ */
@@ -2800,9 +2637,16 @@ function releaseTerrain() {
   flex: none;
   height: 64px;
   padding: 0 22px;
-  border-bottom: 1px solid rgba(212, 160, 23, 0.28);
-  background: linear-gradient(180deg, rgba(40, 28, 19, 0.92), rgba(29, 21, 16, 0.86));
-  box-shadow: 0 1px 0 rgba(240, 192, 64, 0.12), 0 10px 28px rgba(0, 0, 0, 0.35);
+  border-bottom: 1px solid #bd975347;
+  background: radial-gradient(ellipse at 50% 100%, #21404a 0%, #0d222c 58%, #0a1923 100%);
+  box-shadow: 0 6px 24px #06182280;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 25% -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #ffd995, transparent);
+  }
 }
 
 .back-btn {
@@ -2836,11 +2680,29 @@ function releaseTerrain() {
 }
 
 .title-decor {
-  width: 90px;
+  position: relative;
+  width: clamp(48px, 8vw, 144px);
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(212, 160, 23, 0.7));
+  background: linear-gradient(90deg, transparent, #d9b56e);
+  &::before, &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%) rotate(45deg);
+    border: 1px solid #e9c17b;
+    width: 9px;
+    height: 9px;
+    background: #192e33;
+  }
+  &::after { right: 15px; background: #e9c17b; width: 5px; height: 5px; }
+  &.right { transform: scaleX(-1); }
+}
 
-  &.right { background: linear-gradient(90deg, rgba(212, 160, 23, 0.7), transparent); }
+@media (min-width: 1025px) {
+  .screen-header { display: grid; grid-template-columns: 1fr auto 1fr; }
+  .header-right { justify-self: end; }
+  .back-btn { justify-self: start; }
 }
 
 .header-right {
@@ -2849,7 +2711,7 @@ function releaseTerrain() {
   gap: 16px;
 }
 
-.clock { font-size: 13px; color: rgba(255, 248, 231, 0.6); font-variant-numeric: tabular-nums; }
+.clock { font-size: 13px; color: rgba(255, 248, 231, .6); font-variant-numeric: tabular-nums; }
 
 .panel-toggle {
   display: none;
@@ -2875,16 +2737,16 @@ function releaseTerrain() {
   display: flex;
   flex-direction: column;
   flex: none;
-  width: 300px;
-  padding: 16px;
-  gap: 14px;
+  width: clamp(280px, 23vw, 402px);
+  padding: var(--scr-spacing);
+  gap: var(--scr-spacing);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #446870 transparent;
   position: relative;
-  background: linear-gradient(180deg, rgba(35, 24, 17, 0.6), rgba(22, 15, 11, 0.6));
+  background: linear-gradient(90deg, #081721, #091922);
 }
-
-// 左栏按自然高度，富余空间三块均匀铺开
-.panel-left { justify-content: space-between; }
+.panel-right { background: linear-gradient(-90deg, #081721, #091922); }
 
 .stage {
   position: relative;
@@ -2901,7 +2763,7 @@ function releaseTerrain() {
     background: radial-gradient(
       ellipse 74% 68% at 50% 47%,
       transparent 40%,
-      rgba(10, 7, 4, 0.5) 100%
+      rgba(4, 14, 22, 0.5) 100%
     );
   }
 }
@@ -2916,7 +2778,7 @@ function releaseTerrain() {
   padding: 10px 14px;
   border: 1px solid rgba(240, 192, 64, 0.3);
   border-radius: 10px;
-  background: rgba(43, 30, 20, 0.78);
+  background: var(--scr-glass);
   backdrop-filter: blur(10px);
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
   pointer-events: none;
@@ -2976,7 +2838,7 @@ function releaseTerrain() {
   padding: 24px 10px;
   text-align: center;
   color: var(--screen-cream);
-  background: radial-gradient(ellipse at center, #433121, #1d1510 74%);
+  background: radial-gradient(ellipse at center, #22424c, #091922 74%);
 
   &.filtered { padding-top: 100px; }
   h2 { color: var(--screen-gold); font: 600 19px var(--font-display); letter-spacing: 2px; }
@@ -3000,7 +2862,7 @@ function releaseTerrain() {
   transform: translate(-50%, -50%);
   padding: 10px 14px;
   border-radius: 6px;
-  background: #24170ece;
+  background: var(--scr-glass);
   color: var(--screen-cream);
   white-space: nowrap;
   z-index: 4;
@@ -3020,7 +2882,7 @@ function releaseTerrain() {
   align-items: center;
   gap: 2px;
   padding: 14px 6px 12px;
-  border: 1px solid var(--scr-border);
+  border: 1px solid rgba(212, 160, 23, .16);
   border-radius: var(--radius-hud);
   background: linear-gradient(160deg, rgba(212, 160, 23, 0.08), rgba(0, 0, 0, 0.16));
   overflow: hidden;
@@ -3054,65 +2916,111 @@ function releaseTerrain() {
 
 .stat-label { font-size: 12px; color: rgba(245, 230, 200, 0.8); letter-spacing: 1px; }
 
-/* ---- 图表卡 ---- */
 .chart-card {
   display: flex;
-  flex-direction: column;
   flex: none;
-  padding: 14px 15px 15px;
-  border: 1px solid var(--scr-border);
-  border-radius: var(--radius-hud);
-  background: linear-gradient(160deg, rgba(212, 160, 23, 0.055), rgba(0, 0, 0, 0.14));
-
-  // 需要纵向伸展填满面板的卡片
-  &.flex-card { flex: 1 1 0; min-height: 210px; }
+  flex-direction: column;
+  border: 1px solid var(--scr-edge);
+  border-radius: 12px;
+  background: var(--scr-tile);
+  box-shadow: inset 0 1px #e8feff08, 0 5px 16px #02080921;
+  padding: clamp(11px, 1.6vh, 19px) clamp(12px, 1.1vw, 20px);
+  &.flex-card { flex: 1 1 0; min-height: 186px; }
 }
-
+.category-card { flex: 1 1 0; min-height: 308px; }
+.level-card { min-height: clamp(163px, 21vh, 240px); }
 .chart-title {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  font-size: 13px;
+  gap: 9px;
+  flex: none;
+  margin: 0 0 9px;
+  font-family: var(--font-display);
+  font-size: clamp(15px, 1.08vw, 18px);
   font-weight: 600;
-  color: rgba(255, 248, 231, 0.9);
-
-  .bar { width: 3px; height: 13px; border-radius: 2px; background: linear-gradient(180deg, var(--screen-gold-soft), var(--screen-amber-deep)); }
-}
-
-.chart-box { flex: 1 1 auto; width: 100%; min-height: 150px; }
-.pie-box { flex: none; height: 288px; }
-
-/* ---- 级别条 ---- */
-.level-list { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
-
-.level-row {
-  display: flex; align-items: center; gap: 10px; font-size: 12px;
-  width: 100%;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer; user-select: none;
-  transition: opacity 0.2s;
-  &:hover .level-name { color: rgba(255, 248, 231, 0.95); }
-  &.is-active {
-    .level-name { color: var(--screen-gold); }
-    .level-fill { background: linear-gradient(90deg, var(--screen-gold), var(--screen-gold-soft)); }
+  line-height: 1.45;
+  letter-spacing: .04em;
+  color: #ffebc2;
+  .bar {
+    width: 9px; height: 9px;
+    transform: rotate(45deg);
+    border: 1px solid #f3bb66;
+    background: #f3bb66;
+    box-shadow: inset 0 0 0 2px #162937;
+    margin-left: 2px;
+  }
+  small {
+    margin-left: auto;
+    font: 400 12px/1.4 var(--font-body);
+    letter-spacing: 0;
+    color: var(--scr-muted);
+    white-space: nowrap;
   }
 }
-.level-name { width: 56px; flex: none; color: rgba(255, 248, 231, 0.7); }
-.level-track { display: block; flex: 1; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.chart-box { position: relative; flex: 1 1 0; width: 100%; min-height: 0; }
+.period-plot { position: absolute; inset: 0; }
+.chart-box .empty-scope { position: absolute; inset: 0; display: grid; place-items: center; }
+.empty-scope { margin: auto; padding: 10px 0; color: var(--scr-muted); font-size: 13px; }
+
+/* ---- 各级占当前范围的比例 ---- */
+.level-list { display: flex; flex-direction: column; flex: 1; justify-content: space-evenly; }
+.level-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 26px;
+  padding: 0 3px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  font: 12px/1.5 var(--font-body);
+  color: #d4e4e5;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background .2s,
+    opacity .56s ease-in-out,
+    transform .5s cubic-bezier(.34, 1.56, .64, 1);
+  &:not(:disabled):hover, &.is-active { background: #a3ebe712; }
+  &:not(:disabled):hover .level-name, &.is-active .level-name { color: var(--accent); }
+  &.is-active { box-shadow: inset 0 -1px var(--accent); }
+  &.is-zero, &:disabled { opacity: .32; cursor: default; }
+}
+.level-name { width: 50px; flex: none; transition: color .16s ease; }
+.level-track { transition: box-shadow .16s ease; }
+.level-row:is(:not(:disabled):hover, :focus-visible, .is-active) .level-track {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-row, .level-name, .level-track, .level-fill { transition-duration: .13s !important; }
+  .level-row { transform: none !important; }
+}
+.level-track { flex: 1; height: 7px; border-radius: 4px; background: #cee4ed12; overflow: hidden; }
 .level-fill {
   display: block;
   height: 100%;
-  border-radius: 4px;
-  background: linear-gradient(90deg, var(--color-gold-refined), var(--screen-gold-mid));
+  border-radius: inherit;
+  background: var(--accent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 54%, #133241), var(--accent));
+  transition: width .82s cubic-bezier(.34, 1.56, .64, 1);
+  transform-origin: left;
 }
-.level-val { width: 18px; flex: none; text-align: right; color: rgba(255, 248, 231, 0.7); }
+.level-val { width: 18px; flex: none; text-align: right; color: rgba(255, 248, 231, .7); }
+.level-share { width: 39px; text-align: right; color: var(--scr-muted); font-size: 12px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .level-fill { animation: expand-fill .8s var(--ease-out) calc(160ms + var(--order) * 70ms) backwards; }
+  .level-row:not(:disabled):active { transform: scale(.94); }
+  .stat-item { animation: lift .55s var(--ease-out) backwards; }
+  .stat-item:nth-child(2) { animation-delay: 65ms; }
+  .stat-item:nth-child(3) { animation-delay: 130ms; }
+  .stat-item:nth-child(4) { animation-delay: 195ms; }
+  .screen-header::after { animation: expand-fill .9s var(--ease-out); }
+  .chart-title { animation: lift .5s var(--ease-out) backwards; }
+  @keyframes expand-fill { from { transform: scaleX(0); } }
+  @keyframes lift { from { opacity: 0; transform: translateY(7px); } }
+}
 
 /* ---- TOP 列表 ---- */
 .top-list {
@@ -3124,12 +3032,14 @@ function releaseTerrain() {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #446870 transparent;
 }
 
 .top-list li {
   display: flex;
   align-items: center;
-  margin: 0 -6px;
+  margin: 0;
   padding: 0;
   border-radius: 6px;
   border-bottom: 1px solid rgba(255, 248, 231, 0.06);
@@ -3158,15 +3068,8 @@ function releaseTerrain() {
 }
 
 .top-index { font-family: var(--font-display); color: var(--screen-gold); font-weight: 600; }
-.top-name { flex: 1; color: rgba(255, 248, 231, 0.85); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top-city {
-  flex: none;
-  color: rgba(255, 248, 231, 0.74);
-
-  &.lv-国家级 { color: var(--screen-gold); }
-  &.lv-自治区级 { color: var(--screen-sand); }
-  &.lv-市级 { color: var(--screen-muted); }
-}
+.top-name { flex: 1; color: #e2edec; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top-city { flex: none; color: var(--scr-muted); }
 
 /* ---- 筛选状态条 ---- */
 .filter-bar {
@@ -3188,7 +3091,7 @@ function releaseTerrain() {
   padding: 6px 13px;
   border: 1px solid rgba(212, 160, 23, 0.4);
   border-radius: var(--radius-full);
-  background: rgba(33, 23, 17, 0.78);
+  background: var(--scr-glass);
   backdrop-filter: blur(6px);
   font-size: 12px;
   color: var(--screen-gold-soft);
@@ -3206,7 +3109,7 @@ function releaseTerrain() {
   padding: 6px 13px;
   border: 1px solid var(--color-gold-refined-line);
   border-radius: var(--radius-full);
-  background: rgba(33, 23, 17, 0.78);
+  background: var(--scr-glass);
   backdrop-filter: blur(6px);
   font-size: 12px;
   color: #e8d9b0;
@@ -3218,6 +3121,15 @@ function releaseTerrain() {
   .reset-ico { font-size: 14px; line-height: 1; }
 }
 
+.light-toggle { min-height: 32px; justify-content: center; }
+@media (max-width: 560px) {
+  .light-toggle { width: 44px; }
+  .light-toggle span { display: none; }
+}
+@media (max-width: 355px) {
+  .filter-bar .layer-btn, .filter-bar .reset-btn { padding-inline: 6px; }
+  .filter-bar .reset-ico { display: none; }
+}
 .chip-wrap { display: contents; }
 
 .chip {
@@ -3227,14 +3139,18 @@ function releaseTerrain() {
   padding: 5px 8px 5px 12px;
   border: 1px solid rgba(201, 168, 76, 0.4);
   border-radius: var(--radius-full);
-  background: rgba(33, 23, 17, 0.82);
+  background: var(--scr-glass);
   font-family: inherit;
   font-size: 12px;
   color: #ffe9c2;
   cursor: pointer;
+  transition: border-color .2s, transform .5s cubic-bezier(.34, 1.56, .64, 1);
 
   i { font-style: normal; opacity: 0.6; }
   &:hover { border-color: var(--color-gold-refined); }
+  @media (prefers-reduced-motion: no-preference) {
+    &:active { transform: scale(.86); }
+  }
 }
 
 .chip-enter-active, .chip-leave-active { transition: all 0.25s var(--ease-out); }
@@ -3252,7 +3168,7 @@ function releaseTerrain() {
   padding: 10px 7px 9px 9px;
   border: 1px solid rgba(212, 160, 23, 0.22);
   border-radius: 3px;
-  background: rgba(26, 19, 14, 0.78);
+  background: var(--scr-glass);
   backdrop-filter: blur(6px);
   transform: translateY(-50%);
 
@@ -3307,34 +3223,63 @@ function releaseTerrain() {
 /* ---- 图例 ---- */
 .stage-legend {
   position: absolute;
-  left: 18px;
-  bottom: 16px;
+  left: 50%;
+  bottom: 17px;
+  transform: translateX(-50%);
   z-index: 6;
   display: flex;
-  max-width: calc(100% - 36px);
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 20px);
   flex-wrap: wrap;
-  gap: 12px;
-  padding: 7px 14px;
-  border: 1px solid rgba(255, 248, 231, 0.1);
-  border-radius: var(--radius-full);
-  background: rgba(30, 21, 15, 0.72);
-  backdrop-filter: blur(6px);
+  gap: 3px clamp(5px, .7vw, 15px);
+  padding: 5px 13px;
+  border: 1px solid #78b0b55e;
+  border-radius: 11px;
+  background: var(--scr-glass);
+  box-shadow: 0 6px 20px #020b1133;
+  backdrop-filter: blur(10px);
   font-size: 12px;
-  color: rgba(255, 248, 231, 0.8);
+  color: #d5e7e7;
 
-  .lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
-
-  .lg-route {
+  button, .lg-route {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-
+    gap: 7px;
+    white-space: nowrap;
+  }
+  button {
+    min-height: 30px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    transition: color .2s, background .2s;
+    &:hover, &[aria-pressed="true"] { background: #c6ebe413; color: var(--accent); }
+    &[aria-pressed="true"] { box-shadow: inset 0 -1px var(--accent); }
+    &:focus-visible { outline: 1px solid var(--accent); }
+  }
+  .lg-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    outline: 1px solid color-mix(in srgb, var(--accent) 64%, transparent);
+    outline-offset: 2px;
+  }
+  .lg-route {
+    padding-left: 14px;
+    border-left: 1px solid var(--scr-edge);
     i {
-      width: 18px;
+      width: 22px;
       height: 3px;
       border-radius: 2px;
-      background: linear-gradient(90deg, var(--color-primary), var(--color-gold-refined) 55%, var(--screen-gold-mid));
-      box-shadow: 0 0 6px rgba(212, 175, 55, 0.6);
+      background: linear-gradient(90deg, #c58a49, #ffe2a2, #d59749);
+      box-shadow: 0 0 7px #e7ad5052;
     }
   }
 }
@@ -3352,7 +3297,7 @@ function releaseTerrain() {
   padding: 20px;
   border: 1px solid rgba(212, 160, 23, 0.3);
   border-radius: var(--radius-lg);
-  background: linear-gradient(160deg, rgba(40, 28, 19, 0.96), rgba(24, 17, 12, 0.96));
+  background: var(--scr-tile);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(10px);
 }
@@ -3484,7 +3429,7 @@ function releaseTerrain() {
   margin: 0;
   padding: 5px 16px 6px;
   border-top: 1px solid rgba(212, 160, 23, 0.14);
-  background: rgba(21, 14, 10, 0.72);
+  background: #07151d;
   font-size: 11px;
   line-height: 1.5;
   color: rgba(255, 248, 231, 0.62);
@@ -3498,20 +3443,39 @@ function releaseTerrain() {
 }
 
 /* ============ 响应式 ============ */
+@media (min-width: 1025px) and (max-height: 790px) {
+  .screen-page { --scr-spacing: 10px; }
+  .stat-item { padding-block: 6px; }
+  .stat-num { font-size: 24px; }
+  .chart-card { padding-block: 10px; }
+  .level-card { min-height: 155px; }
+  .category-card { min-height: 300px; }
+}
+
 @media (max-width: 1180px) {
-  .panel { width: 260px; }
+  .panel { width: 264px; padding: 11px; }
+  .level-row { gap: 5px; }
+  .chart-title { gap: 7px; font-size: 14px; }
   .title-decor { width: 40px; }
 }
 
 @media (max-width: 1024px) {
+  .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .stat-item { padding: 6px 0; }
+  .stat-num { font-size: 23px; }
+  .stat-label { font-size: 11px; letter-spacing: 0; }
+  .category-card { min-height: clamp(320px, 40vh, 352px); }
+  .chart-card { padding-block: 10px; }
   .panel {
     position: absolute;
     top: 0; bottom: 0;
     z-index: 15;
-    width: 280px;
+    width: min(332px, 95vw);
+    padding: 47px 13px 13px;
+    gap: 9px;
     transform: translateX(-100%);
     transition: transform 0.3s var(--ease-out);
-    background: rgba(26, 18, 13, 0.97);
+    background: #091922fa;
   }
 
   // 抽屉遮罩：挡住三维场景点击，点击即关闭（非模态，不做焦点陷阱）
@@ -3521,7 +3485,7 @@ function releaseTerrain() {
     top: 64px;
     left: 0; right: 0; bottom: 0;
     z-index: 14;
-    background: rgba(18, 12, 8, 0.42);
+    background: #020d136b;
   }
 
   // 抽屉关闭按钮：打开后一次点击即可收起
@@ -3553,6 +3517,12 @@ function releaseTerrain() {
     transform: translateX(100%);
   }
   .panel-left.panel-open { transform: translateX(0); }
+  @media (prefers-reduced-motion: no-preference) {
+    .panel-open .chart-card { animation: lift .4s .08s var(--ease-out) backwards; }
+    .panel-open .chart-card:nth-of-type(2) { animation-delay: .14s; }
+    .panel-open .chart-card:nth-of-type(3) { animation-delay: .2s; }
+    .panel:not(.panel-open) .level-fill { animation: none; }
+  }
   .panel-right.panel-open { transform: translateX(0); }
 
   // UI 2.0 第二阶段第二批：移动端关键控件触控热区 ≥44×44
@@ -3611,9 +3581,13 @@ function releaseTerrain() {
 
   .poi-card { top: auto; right: 12px; bottom: 12px; left: 12px; width: auto; max-height: calc(100% - 24px); }
 
-  // 图例：收紧内边距与条目间距，避免在 390 宽度下几乎占满整行
-  .stage-legend { left: 10px; bottom: 10px; max-width: calc(100% - 20px); gap: 4px 9px; padding: 6px 10px; font-size: 11px; border-radius: 10px; }
-  .stage-legend .lg-route i { width: 14px; }
+  .stage-legend {
+    bottom: 10px; gap: 0 5px; padding: 3px 6px; font-size: 11px;
+    button { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 2px; gap: 5px; }
+    .lg-dot { width: 6px; height: 6px; outline-offset: 1px; }
+    .lg-route { padding-left: 6px; gap: 4px; }
+    .lg-route i { width: 13px; }
+  }
 
   // 筛选栏：缩小按钮内边距与间距，chip 换行后仍保持两行以内的高度
   .filter-bar { top: 8px; left: 8px; gap: 6px; max-width: calc(100% - 16px); }
@@ -3626,8 +3600,9 @@ function releaseTerrain() {
   }
   .chip { padding: 4px 6px 4px 10px; font-size: 11.5px; }
 
-  // 视角切换器：改为底部紧凑横条，横向铺开贴底排列，让出地形中部空间；
-  // 四个预设入口全部保留，触达高度 ≥44px；bottom 按实测抬高，与图例留出约 9px 间距
+  .panel-mask { top: 54px; }
+
+  // 视角切换器与图例分两行，预留独立热区。
   .viewpoint-switcher {
     top: auto;
     right: 10px;
@@ -3663,6 +3638,8 @@ function releaseTerrain() {
   }
 }
 @media (max-width: 370px) {
+  .stage-legend { gap: 0 3px; padding-inline: 3px; }
+  .stage-legend .lg-route { padding-left: 3px; }
   .brand-prefix, .viewpoint-switcher .vs-caption { display: none; }
 }
 </style>

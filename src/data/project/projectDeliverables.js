@@ -39,11 +39,11 @@ export const projectDeliverables = [
     id: 'heritage-records',
     name: '非遗项目数据',
     category: 'DATA',
-    description: '20 条选录档案，包含图文、示意坐标、名录依据和核对日期。',
+    description: '43 条图文档案中有 28 条国家级项目，全部 43 条均设有地图示意点；新增 23 条国家级档案的示意坐标按项目介绍推断。',
     availability: 'AVAILABLE',
     verificationStatus: 'CONDITIONAL',
     route: null,
-    evidence: ['src/data/heritageData.js', 'src/data/archiveEvidence.js'],
+    evidence: ['src/data/archiveData.js', 'src/data/nationalProfiles.js', 'src/data/archiveEvidence.js'],
     verificationNote: '名录级别只适用于各档案注明的正式项目。未能确认的项目身份、传承人或图像授权均标明待核实。'
   },
   {

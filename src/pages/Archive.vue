@@ -5,17 +5,20 @@
       <div class="container" data-reveal-stagger>
         <p class="arch-eyebrow"><span class="arch-eyebrow__no">02</span>数字档案 · HERITAGE ARCHIVE</p>
         <h1 class="arch-title">宁夏丝路非遗档案</h1>
-        <p class="arch-lead">
-          按类别、地市和时期查找本站选录样本。名录出处与待核事项见各条档案。
+        <p v-if="inCatalogue" class="arch-lead">
+          收录宁夏国家级项目、自治区第五至七批及前两批选录、彭阳县第二批。按名录条目计数，含扩展项目，跨批次和级别可能重复。
         </p>
-        <dl class="arch-stats">
+        <p v-else class="arch-lead">
+          {{ verifiedCount }} 条档案有对应的非遗名录项目，其中 <router-link :to="{ name: 'Archive', query: { level: '国家级' } }">国家级项目 {{ nationalCount }} 条</router-link>，均可阅读全文。另有 {{ archiveData.length - verifiedCount }} 条地方文化资料尚未确认非遗级别。
+        </p>
+        <dl v-if="!inCatalogue" class="arch-stats">
           <div class="arch-stat">
-            <dt>选录样本</dt>
-            <dd><strong>{{ heritageData.length }}</strong><span>项</span></dd>
+            <dt>图文档案</dt>
+            <dd><strong>{{ archiveData.length }}</strong><span>项</span></dd>
           </div>
           <div class="arch-stat">
             <dt>遗产类别</dt>
-            <dd><strong>{{ categories.length - 1 }}</strong><span>类</span></dd>
+            <dd><strong>{{ archiveCategories.length - 1 }}</strong><span>类</span></dd>
           </div>
           <div class="arch-stat">
             <dt>覆盖地市</dt>
@@ -27,8 +30,19 @@
 
     <div class="archive-main">
       <div class="container">
+        <nav class="archive-views" aria-label="档案浏览方式">
+          <router-link :to="{ name: 'Archive', query: { q: searchKeyword || undefined } }" :aria-current="!inCatalogue ? 'page' : undefined">
+            图文档案 <span>{{ archiveData.length }}</span>
+          </router-link>
+          <router-link :to="{ name: 'Archive', query: { view: 'catalogue', q: searchKeyword || undefined } }" :aria-current="inCatalogue ? 'page' : undefined">
+            名录索引 <span>{{ heritageCatalogue.length }}</span>
+          </router-link>
+          <router-link to="/communication">
+            传播影像 <span>42</span>
+          </router-link>
+        </nav>
         <!-- ==================== 分类入口 ==================== -->
-        <div class="cat-rail" role="tablist" aria-label="按遗产类别筛选" data-reveal data-reveal-delay="80">
+        <div class="cat-rail" role="tablist" :aria-label="inCatalogue ? '按名录级别筛选' : '按遗产类别筛选'" data-reveal data-reveal-delay="80">
           <button
             v-for="(tab, index) in categoryTabs"
             :id="`archive-tab-${index}`"
@@ -53,7 +67,7 @@
           <div class="tools-search">
             <el-input
               v-model="searchKeyword"
-              placeholder="搜索项目名、名录名或简介"
+              :placeholder="inCatalogue ? '搜索项目、申报地区、批次或编号' : '搜索名称、编号或传承人'"
               clearable
               class="search-input"
               aria-label="搜索非遗项目"
@@ -64,13 +78,23 @@
             </el-input>
           </div>
 
-          <div class="tools-filters">
-            <el-select v-model="filterCity" placeholder="所在地市" clearable class="filter-select" aria-label="按地市筛选">
-              <el-option v-for="city in cities.slice(1)" :key="city" :label="city" :value="city" />
+          <div v-if="inCatalogue" class="tools-filters">
+            <el-select v-model="catalogueCategory" placeholder="项目类别" clearable class="filter-select" aria-label="按名录类别筛选">
+              <el-option v-for="name in catalogueCategories" :key="name" :label="name" :value="name" />
+            </el-select>
+            <label class="unlinked-filter"><input v-model="onlyUnlinked" type="checkbox" />仅看未关联图文档案的条目</label>
+            <button type="button" class="tools-reset" :disabled="!hasConditions" @click="resetFilters">清空条件</button>
+          </div>
+          <div v-else class="tools-filters">
+            <el-select v-model="filterLevel" placeholder="保护级别" clearable class="filter-select" aria-label="按保护级别筛选">
+              <el-option v-for="level in levels.slice(1)" :key="level" :label="level" :value="level" />
+            </el-select>
+            <el-select v-model="filterCity" placeholder="地区范围" clearable class="filter-select" aria-label="按地区筛选">
+              <el-option v-for="city in archiveRegions.slice(1)" :key="city" :label="city" :value="city" />
             </el-select>
 
             <el-select v-model="filterPeriod" placeholder="历史时期" clearable class="filter-select" aria-label="按时期筛选">
-              <el-option v-for="period in periods.slice(1)" :key="period" :label="period" :value="period" />
+              <el-option v-for="period in periods.slice(1)" :key="period" :label="period === '年代待核实' ? '未确定年代' : period" :value="period" />
             </el-select>
 
             <el-select v-model="sortBy" placeholder="排序方式" class="filter-select" aria-label="排序方式">
@@ -95,7 +119,7 @@
         >
         <div class="result-bar">
           <p class="result-count" role="status" aria-live="polite" aria-atomic="true">
-            共 <strong>{{ filteredData.length }}</strong> 项
+            共 <strong>{{ filteredData.length }}</strong> 条
             <span class="result-scope">· {{ scopeLabel }}</span>
             <span v-if="!filteredData.length" class="sr-only">没有符合条件的项目</span>
           </p>
@@ -112,11 +136,34 @@
               <button type="button" class="chip chip--clear" @click="resetFilters">全部清空</button>
             </li>
           </ul>
-          <p v-else class="result-hint">可按类别、地市与时期组合检索</p>
+          <p v-else class="result-hint">{{ inCatalogue ? '序号用于查找原表，国家级项目另列编号' : '地区按展示点或名录申报范围筛选' }}</p>
         </div>
+        <router-link v-if="!inCatalogue && searchKeyword.trim() && catalogueMatches.length" class="catalogue-match"
+          :to="{ name: 'Archive', query: { view: 'catalogue', q: searchKeyword.trim() } }">
+          名录索引中有 {{ catalogueMatches.length }} 条相关记录，查看名录 →
+        </router-link>
 
         <!-- ==================== 档案列表 ==================== -->
-        <div v-if="paginatedData.length" class="heritage-grid" data-reveal-stagger>
+        <ul v-if="inCatalogue && paginatedData.length" class="catalogue-list">
+          <li v-for="item in paginatedData" :key="item.id" class="catalogue-row">
+            <div>
+              <h2>{{ item.name }}</h2>
+              <p>{{ item.category }} · {{ item.region }}</p>
+            </div>
+            <div>
+              <strong>{{ item.level }} · {{ item.batch }}</strong>
+              <p>{{ item.type }} · {{ item.number ? '编号 ' + item.number : '序号 ' + item.serial }}</p>
+            </div>
+            <div class="catalogue-links">
+              <router-link v-if="item.archiveId" :id="'archive-card-' + item.id"
+                :to="{ name: 'Detail', params: { id: item.archiveId }, state: { archiveOrigin: route.fullPath, archiveCard: item.id } }">
+                阅读档案
+              </router-link>
+              <a :href="item.url" target="_blank" rel="noopener noreferrer" :aria-label="item.name + '的名录出处'">名录出处 ↗</a>
+            </div>
+          </li>
+        </ul>
+        <div v-else-if="paginatedData.length" class="heritage-grid" data-reveal-stagger>
           <router-link
             v-for="item in paginatedData"
             :key="item.id"
@@ -133,14 +180,18 @@
               />
               <span class="h-card__level" :class="`is-${levelKey(item.level)}`">
                 <span class="h-card__level-dot" aria-hidden="true"></span>
-                {{ item.level }}
+                {{ item.evidence.badge }}
+              </span>
+              <span v-if="videoByHeritageId[item.id]?.available" class="h-card__video">
+                <svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M8 5.14v13.72L19 12 8 5.14Z" /></svg>
+                传播影像
               </span>
             </span>
 
             <span class="h-card__body">
               <span class="h-card__top">
                 <span class="h-card__cat">{{ item.category }}</span>
-                <span class="h-card__period">{{ item.period }}</span>
+                <span class="h-card__period">{{ item.period || item.evidence.batch }}</span>
               </span>
 
               <span class="h-card__title">{{ item.name }}</span>
@@ -149,7 +200,7 @@
               <span class="h-card__foot">
                 <span class="h-card__loc">
                   <Icon icon="gis:poi" width="13" height="13" />
-                  {{ item.city }} · {{ item.county }}
+                  {{ regionLabel(item) }}
                 </span>
                 <span class="h-card__more">阅读档案 <i aria-hidden="true">→</i></span>
               </span>
@@ -160,7 +211,7 @@
         <!-- ==================== 空结果 ==================== -->
         <div v-else class="empty-state">
           <span class="empty-state__mark" aria-hidden="true">空</span>
-          <h2>没有符合当前条件的项目</h2>
+          <h2>{{ inCatalogue ? '没有符合当前条件的名录条目' : '没有符合当前条件的图文档案' }}</h2>
           <p>{{ emptyHint }}</p>
           <button type="button" class="btn btn-primary" @click="resetFilters">清除所有筛选</button>
         </div>
@@ -171,11 +222,12 @@
             :current-page="currentPage"
             @update:current-page="changePage"
             :page-size="pageSize"
+            :pager-count="5"
             :total="filteredData.length"
             layout="prev, pager, next"
             class="custom-pagination"
           />
-          <p class="pagination-info">第 {{ currentPage }} / {{ totalPages }} 页 · 每页 {{ pageSize }} 项</p>
+          <p class="pagination-info">第 {{ currentPage }} / {{ totalPages }} 页 · 每页 {{ pageSize }} 条</p>
         </div>
         </div>
       </div>
@@ -193,7 +245,10 @@ import 'element-plus/es/components/select/style/css'
 import 'element-plus/es/components/option/style/css'
 import 'element-plus/es/components/pagination/style/css'
 import HeritageImage from '../components/HeritageImage.vue'
-import { heritageData, categories, cities, periods } from '../data/heritageData'
+import { videoByHeritageId } from '../data/archiveVideos'
+import { cities, periods, levels } from '../data/heritageData'
+import { archiveData, archiveCategories, archiveRegions, regionLabel } from '../data/archiveData'
+import { heritageCatalogue } from '../data/heritageCatalogue'
 import { searchHeritage } from '../utils/heritageSearch'
 
 const route = useRoute()
@@ -202,37 +257,52 @@ const router = useRouter()
 const pick = (value, list) => (list.includes(value) ? value : '')
 
 const searchKeyword = ref('')
-const filterCategory = ref('')
+const inCatalogue = computed(() => route.query.view === 'catalogue')
+const nationalCount = archiveData.filter(item => item.level === '国家级').length
+const filterLevel = ref('')
+const verifiedCount = archiveData.filter(item => item.level !== '待核实').length
+const catalogueLevels = [...new Set(heritageCatalogue.map(item => item.level))]
+const catalogueCategories = [...new Set(heritageCatalogue.map(item => item.category))]
+const catalogueCategory = ref('')
+const onlyUnlinked = ref(false)
+const filterCategory = ref('') // 图文档案按类别分组，名录索引按级别分组
 const filterCity = ref('')
 const filterPeriod = ref('')
 const sortBy = ref('new')
 const currentPage = ref(1)
 const pageSize = 12
 
-// 分类入口：沿用真实类别与数量，不新增未经确认的类别
-const categoryTabs = computed(() => [
-  { name: '全部', value: '', count: heritageData.length },
-  ...categories.slice(1).map((name) => ({
-    name,
-    value: name,
-    count: heritageData.filter((item) => item.category === name).length
-  }))
-])
+const categoryTabs = computed(() => {
+  const rows = inCatalogue.value ? heritageCatalogue : archiveData
+  const groups = inCatalogue.value ? catalogueLevels : archiveCategories.slice(1)
+  const field = inCatalogue.value ? 'level' : 'category'
+  return [
+    { name: '全部', value: '', count: rows.length },
+    ...groups.map(name => ({ name, value: name, count: rows.filter(item => item[field] === name).length }))
+  ]
+})
+const catalogueMatches = computed(() => searchHeritage(heritageCatalogue, searchKeyword.value))
 
 const filteredData = computed(() => {
-  let data = searchHeritage(heritageData, searchKeyword.value).filter((item) => {
+  if (inCatalogue.value) {
+    return catalogueMatches.value.filter(item =>
+      (!filterCategory.value || item.level === filterCategory.value) &&
+      (!catalogueCategory.value || item.category === catalogueCategory.value) &&
+      (!onlyUnlinked.value || !item.archiveId))
+  }
+  let data = searchHeritage(archiveData, searchKeyword.value).filter((item) => {
     const matchCategory = !filterCategory.value || item.category === filterCategory.value
-    const matchCity = !filterCity.value || item.city === filterCity.value
-    const matchPeriod = !filterPeriod.value || item.period === filterPeriod.value
-    return matchCategory && matchCity && matchPeriod
+    const matchCity = !filterCity.value || (item.city || item.regionCity || item.region) === filterCity.value
+    const matchPeriod = !filterPeriod.value || (item.period || '年代待核实') === filterPeriod.value
+    return matchCategory && matchCity && matchPeriod && (!filterLevel.value || item.level === filterLevel.value)
   })
 
   // 未核实的条目独立排在已确认级别之后。
-  const ranks = { 国家级: 0, 自治区级: 1, 市级: 2 }
-  const levelRank = level => ranks[level] ?? 3
+  const ranks = { 国家级: 0, 自治区级: 1, 市级: 2, 县级: 3 }
+  const levelRank = level => ranks[level] ?? 4
 
   if (sortBy.value === 'city') {
-    data = [...data].sort((a, b) => a.city.localeCompare(b.city))
+    data = [...data].sort((a, b) => regionLabel(a).localeCompare(regionLabel(b), 'zh-CN'))
   } else if (sortBy.value === 'level') {
     data = [...data].sort((a, b) => levelRank(a.level) - levelRank(b.level))
   }
@@ -251,14 +321,15 @@ const sortLabel = computed(
 )
 
 const scopeLabel = computed(() => {
+  if (inCatalogue.value) return '名录索引'
   if (!hasConditions.value) return '全部档案'
-  return `${[filterCategory.value, filterCity.value, filterPeriod.value, searchKeyword.value.trim() && `关键词「${searchKeyword.value.trim()}」`]
+  return `${[filterCategory.value, filterLevel.value, filterCity.value, filterPeriod.value, searchKeyword.value.trim() && `关键词「${searchKeyword.value.trim()}」`]
     .filter(Boolean)
     .join(' · ')} · ${sortLabel.value}`
 })
 
 const hasConditions = computed(
-  () => !!(filterCategory.value || filterCity.value || filterPeriod.value || searchKeyword.value.trim())
+  () => activeConditions.value.length > 0
 )
 
 const activeConditions = computed(() => {
@@ -269,17 +340,27 @@ const activeConditions = computed(() => {
   if (filterCategory.value) {
     list.push({ key: 'category', label: filterCategory.value, clear: () => (filterCategory.value = '') })
   }
+  if (filterLevel.value) {
+    list.push({ key: 'level', label: filterLevel.value, clear: () => (filterLevel.value = '') })
+  }
   if (filterCity.value) {
     list.push({ key: 'city', label: filterCity.value, clear: () => (filterCity.value = '') })
   }
   if (filterPeriod.value) {
     list.push({ key: 'period', label: filterPeriod.value, clear: () => (filterPeriod.value = '') })
   }
+  if (catalogueCategory.value) {
+    list.push({ key: 'catalogueCategory', label: catalogueCategory.value, clear: () => (catalogueCategory.value = '') })
+  }
+  if (onlyUnlinked.value) {
+    list.push({ key: 'unlinked', label: '未关联图文档案', clear: () => (onlyUnlinked.value = false) })
+  }
   return list
 })
 
 const emptyHint = computed(() => {
-  const parts = [filterCategory.value, filterCity.value, filterPeriod.value, searchKeyword.value.trim()]
+  if (inCatalogue.value) return '可减少筛选条件或换用正式项目名称。地方名录仅收录部分批次。'
+  const parts = [filterCategory.value, filterLevel.value, filterCity.value, filterPeriod.value, searchKeyword.value.trim()]
     .filter(Boolean)
     .join(' · ')
   return parts ? `没有同时满足「${parts}」的项目，可以尝试减少筛选条件。` : '可以尝试调整搜索关键词。'
@@ -288,7 +369,7 @@ const emptyHint = computed(() => {
 const levelKey = (level) => {
   if (level?.includes('国家级')) return 'national'
   if (level?.includes('自治区级')) return 'regional'
-  return level === '市级' ? 'municipal' : 'pending'
+  return ['市级', '县级'].includes(level) ? 'municipal' : 'pending'
 }
 
 const setCategory = (value) => {
@@ -326,6 +407,9 @@ function changePage(page) {
 }
 
 const resetFilters = () => {
+  filterLevel.value = ''
+  catalogueCategory.value = ''
+  onlyUnlinked.value = false
   searchKeyword.value = ''
   filterCategory.value = ''
   filterCity.value = ''
@@ -338,7 +422,13 @@ const queryOf = () => {
   const query = {}
   const keyword = searchKeyword.value.trim()
   if (keyword) query.q = keyword
-  if (filterCategory.value) query.category = filterCategory.value
+  if (inCatalogue.value) {
+    query.view = 'catalogue'
+    if (filterCategory.value) query.level = filterCategory.value
+    if (catalogueCategory.value) query.category = catalogueCategory.value
+    if (onlyUnlinked.value) query.unlinked = '1'
+  } else if (filterCategory.value) query.category = filterCategory.value
+  if (filterLevel.value) query.level = filterLevel.value
   if (filterCity.value) query.city = filterCity.value
   if (filterPeriod.value) query.period = filterPeriod.value
   if (sortBy.value !== 'new') query.sort = sortBy.value
@@ -349,7 +439,7 @@ const queryOf = () => {
 const syncQuery = () => {
   const next = queryOf()
   const current = route.query
-  const same = ['q', 'category', 'city', 'period', 'sort', 'page'].every(
+  const same = ['view', 'q', 'category', 'level', 'unlinked', 'city', 'period', 'sort', 'page'].every(
     (key) => String(current[key] || '') === String(next[key] || '')
   )
   if (!same) router.replace({ query: next })
@@ -357,7 +447,7 @@ const syncQuery = () => {
 
 let applyingRoute = false
 
-watch([searchKeyword, filterCategory, filterCity, filterPeriod], () => {
+watch([searchKeyword, filterCategory, filterLevel, filterCity, filterPeriod, catalogueCategory, onlyUnlinked], () => {
   if (applyingRoute) return
   currentPage.value = 1
   syncQuery()
@@ -380,10 +470,13 @@ watch(
     if (route.name !== 'Archive') return
     applyingRoute = true
     searchKeyword.value = String(query.q || '')
-    filterCategory.value = pick(String(query.category || ''), categories.slice(1))
-    filterCity.value = pick(String(query.city || ''), cities.slice(1))
-    filterPeriod.value = pick(String(query.period || ''), periods.slice(1))
-    sortBy.value = ['new', 'level', 'city'].includes(query.sort) ? query.sort : 'new'
+    filterCategory.value = inCatalogue.value ? pick(query.level, catalogueLevels) : pick(query.category, archiveCategories.slice(1))
+    catalogueCategory.value = inCatalogue.value ? pick(query.category, catalogueCategories) : ''
+    onlyUnlinked.value = inCatalogue.value && query.unlinked === '1'
+    filterLevel.value = inCatalogue.value ? '' : pick(query.level, levels.slice(1))
+    filterCity.value = inCatalogue.value ? '' : pick(query.city, archiveRegions.slice(1))
+    filterPeriod.value = inCatalogue.value ? '' : pick(query.period, periods.slice(1))
+    sortBy.value = !inCatalogue.value && ['new', 'level', 'city'].includes(query.sort) ? query.sort : 'new'
     const requested = typeof query.page === 'string' && /^\d+$/.test(query.page) ? Number(query.page) : 1
     currentPage.value = Math.max(1, Math.min(requested, totalPages.value))
     const page = currentPage.value > 1 ? String(currentPage.value) : undefined
@@ -516,6 +609,88 @@ watch(
   @media (max-width: 768px) {
     padding: var(--space-6) 0 var(--space-16);
   }
+}
+
+.arch-lead a { color: var(--color-primary); text-underline-offset: 3px; }
+.archive-views {
+  display: flex;
+  gap: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-4);
+
+  a {
+    padding: 10px 0;
+    color: var(--color-text-medium);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    font-weight: 600;
+    &[aria-current], &:hover {
+      color: var(--color-primary);
+      border-color: currentColor;
+    }
+  }
+  span { font: 0.9em var(--font-en); }
+}
+
+.unlinked-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: var(--text-body-sm);
+  color: var(--color-text-medium);
+  cursor: pointer;
+  input { accent-color: var(--color-primary); width: 16px; height: 16px; }
+}
+
+.catalogue-match {
+  display: inline-block;
+  margin-bottom: var(--space-4);
+  color: var(--color-primary);
+}
+
+.catalogue-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.catalogue-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 12em;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-5) var(--space-3);
+  border-bottom: 1px solid var(--color-border-light);
+  font-size: var(--text-body-sm);
+  line-height: 1.6;
+  color: var(--color-text-medium);
+  h2 { font: 600 1.13rem/1.55 var(--font-title); color: var(--color-primary-dark); margin: 0; }
+  strong { color: var(--color-text); }
+  p { margin: 4px 0 0; }
+}
+
+.catalogue-links {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--color-primary);
+    text-underline-offset: 4px;
+  }
+}
+
+@media (max-width: 768px) {
+  .archive-views { font-size: var(--text-body-sm); gap: var(--space-4); }
+  .catalogue-row { grid-template-columns: 1fr; gap: var(--space-2); padding: var(--space-4) 0 0; }
+  .catalogue-links { justify-content: flex-start; }
+  .unlinked-filter { grid-row: 2; grid-column: 1 / -1; }
+  .pagination-section { max-width: 100%; }
+  .custom-pagination { max-width: 100%; overflow-x: auto; }
 }
 
 // 分类入口
@@ -823,6 +998,23 @@ watch(
     background: var(--color-surface);
   }
 
+  &__video {
+    position: absolute;
+    left: var(--space-3);
+    bottom: var(--space-3);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    background: rgba(27, 19, 13, 0.72);
+    color: #fff;
+    font-size: var(--text-label);
+    letter-spacing: 0.04em;
+    backdrop-filter: blur(4px);
+  }
+
   &__level {
     position: absolute;
     top: var(--space-3);
@@ -1111,7 +1303,7 @@ watch(
     display: grid;
     grid-template-columns: 34% minmax(0, 1fr);
     &__media :deep(.h-image) { position: absolute; inset: 0; }
-    &__level { top: 6px; left: 6px; padding: 3px 6px; }
+    &__level { top: 6px; left: 6px; max-width: calc(100% - 12px); padding: 3px 6px; font-size: 11px; }
     &__body { padding: var(--space-3); }
     &__title { font-size: 1.12rem; }
     &__excerpt { font-size: 13px; line-height: 1.6; }

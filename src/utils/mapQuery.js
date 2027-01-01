@@ -1,4 +1,5 @@
-import { categories, cities, levels, periods, silkRoadRoutes } from '../data/heritageData.js'
+import { cities, levels, periods, silkRoadRoutes } from '../data/heritageData.js'
+import { archiveCategories as categories } from '../data/archiveData.js'
 
 // 区域比宁夏范围宽，给低缩放级别的视口留出平移余量。
 export const NINGXIA_BOUNDS = [[31.3, 99.5], [42.5, 113.8]]

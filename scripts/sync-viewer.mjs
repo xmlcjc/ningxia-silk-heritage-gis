@@ -4,6 +4,11 @@ import { mkdir, copyFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { syncRaftViewer } from '../prototypes/zhongwei-raft/bundle.mjs'
+import { syncPuppetViewer } from '../prototypes/yanchi-puppet/bundle.mjs'
+import { syncHouseViewer } from '../prototypes/guyuan-house/bundle.mjs'
+import { syncCaveViewer } from '../prototypes/pengyang-cave/bundle.mjs'
+import { syncBrickViewer } from '../prototypes/guyuan-brick/build.mjs'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const src = join(root, 'node_modules', '@playcanvas', 'supersplat-viewer', 'public')
@@ -60,4 +65,11 @@ if (existsSync(modelsDest)) {
   console.log(`[sync-viewer] 已生成 ${Object.keys(MODEL_VIEWS).length} 份模型初始视角 settings`)
 }
 
-console.log('[sync-viewer] 已同步三维查看器资源到 public/viewer/')
+await syncRaftViewer(join(dest, 'raft'))
+await syncPuppetViewer(join(dest, 'puppet'))
+console.log('[sync-viewer] 已同步盐池皮影三维制偶与操演到 public/viewer/puppet/')
+await syncHouseViewer(join(dest, 'house'))
+await syncCaveViewer(join(dest, 'cave'))
+await syncBrickViewer(join(dest, 'brick'))
+console.log('[sync-viewer] 已同步彭阳窑洞开挖演示到 public/viewer/cave/')
+console.log('[sync-viewer] 已同步场景查看器、羊皮筏子和固原民居演示到 public/viewer/')

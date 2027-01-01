@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>盐池皮影戏 · 制偶与双人操演</title>
+<style>
+:root{--rust:#a4301c;--deep:#59271a;--line:#bd906250;--text:#382115;--soft:#73543a;--pad:clamp(18px,3.7vw,68px);--serif:'STSong','Songti SC','SimSun',serif;color:var(--text);font:15px/1.5 'Microsoft YaHei','PingFang SC',sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p{margin:0}
+body{background:#f8efda;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header,footer,.brand,.switch,.group,.tools,.actions,.command,.caption,.run,.light{display:flex;align-items:center}
+header,footer{position:relative;justify-content:space-between;padding-inline:var(--pad);z-index:1;background:#fffaf0}
+header{height:80px;border-bottom:1px solid var(--line)}
+.brand{gap:14px}.brand svg{width:36px;height:45px;color:var(--rust)}
+h1,h2{font-family:var(--serif);font-weight:700}
+h1{font-size:clamp(24px,2vw,34px);letter-spacing:.11em}
+.region{border-left:1px solid var(--line);padding-left:15px;font:16px var(--serif);letter-spacing:.13em;color:var(--soft)}
+button{color:inherit;background:none;border:0;font:inherit;padding:0;cursor:pointer;touch-action:manipulation;transition:color .15s,background .15s}
+button:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid #ba551a;outline-offset:-2px}
+button:hover{color:var(--rust);background:#d7ae7124}
+button:disabled{cursor:default;opacity:.35}
+button svg,.hint svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+.switch{gap:14px;font-size:14px}
+.group,#apart,.tools,.actions,.light{background:#fffcf4eb;border:1px solid var(--line);border-radius:7px}
+.group{padding:3px}
+.group button,#apart,.actions button{display:flex;align-items:center;gap:7px;justify-content:center;height:33px;padding:0 16px;border-radius:5px}
+#apart{height:41px}
+button[aria-pressed=true],#apart[aria-pressed=true],#play{background:var(--rust);color:#fff7e6}
+#stage{position:relative;isolation:isolate;min-height:0;overflow:hidden;background:#f6e2b9}
+#stage:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 43%,#fffbee 0,#fff0cf 48%,#e5be85 108%);z-index:-3}
+.project #stage:before{background:radial-gradient(ellipse at 50% 41%,#fff4b9 0,#ffdc83 36%,#ca6d2b 85%,#703014 112%)}
+#grain,.hills,canvas{position:absolute;inset:0;height:100%;width:100%}
+#grain{z-index:-1;opacity:.26;mix-blend-mode:multiply}
+.hills{z-index:-2;color:#a76933;opacity:.16;pointer-events:none}
+.project .hills{opacity:.37;color:#7c3213}
+canvas{touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.tools,.actions{position:absolute;top:50%;transform:translateY(-50%);flex-direction:column;gap:2px;padding:4px;box-shadow:0 3px 12px #77420809}
+.tools{right:var(--pad)}
+.actions{left:var(--pad);font-size:14px}
+.actions button{height:42px;padding-inline:12px;gap:8px}
+.actions b{font:14px var(--serif);letter-spacing:.16em;color:#956843;padding:10px 0 11px;border-bottom:1px solid var(--line);width:82%;text-align:center}
+.actions svg{width:23px;height:23px}
+.tools button,.command button{display:grid;place-items:center;width:39px;height:40px;border-radius:5px}
+.tools button+button{border-top:1px solid var(--line)}
+.hint,.badge,.light{position:absolute;color:var(--soft);font-size:13px;display:flex;align-items:center;gap:7px;bottom:18px}
+.hint{left:var(--pad);pointer-events:none}
+.badge{right:var(--pad);letter-spacing:.07em}
+.light{right:var(--pad);padding:7px 12px;gap:8px}
+input{accent-color:var(--rust);cursor:pointer;margin:0;min-width:0}
+.light input{width:100px}
+.project .badge,.project #spin{display:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);background:#fcf2de;z-index:4}
+footer{gap:4vw;border-top:1px solid var(--line);padding-block:clamp(22px,3.3vh,42px)}
+.reading{width:34%}
+.caption{gap:13px}
+#count{color:var(--rust);font:600 15px Georgia,serif;letter-spacing:.07em}
+h2{font-size:22px;letter-spacing:.08em}
+#desc{font-size:14px;color:var(--soft);line-height:1.85;margin:7px 0 0;min-height:3.7em}
+.run{flex:1;gap:20px;min-width:0}
+.command{gap:3px}
+#play{width:48px;height:48px;box-shadow:0 3px 12px #98341524;border-radius:50%}
+#play:hover{background:#872511}
+#play svg{width:22px;height:22px;stroke:none;fill:currentColor}
+.timeline{flex:1;position:relative;padding-top:20px;min-width:0}
+nav{display:grid;grid-template-columns:repeat(5,1fr)}
+nav button{display:grid;justify-items:center;gap:0;color:var(--soft);font-size:15px;white-space:nowrap;border-radius:5px}
+nav button i{font:15px/28px Georgia,serif;color:#8a6542}
+nav button[aria-current=step],nav button[aria-current=step] i{color:var(--rust);font-weight:bold}
+#seek{position:absolute;left:10%;width:80%;top:0;height:20px;accent-color:var(--rust)}
+#seek::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--rust) var(--done),#dcc8ac var(--done));height:3px}
+#seek::-webkit-slider-thumb{margin-top:-6.5px}
+.embedded header{height:53px}.embedded h1{font-size:20px}.embedded .brand svg{width:22px;height:32px}
+.embedded .region,.embedded .badge{display:none}
+.embedded .switch button{font-size:13px;height:28px;padding:0 10px}.embedded #apart{height:36px}
+.embedded footer{padding-block:15px}
+@media(max-width:1050px){
+ .reading{width:33%}footer{gap:2vw}.command button{width:30px}.run{gap:3px}
+ .actions button{padding-inline:8px;font-size:13px;height:35px}.tools button{height:35px;width:33px}
+ #desc{font-size:13px}.hint{font-size:12px}.badge{display:none}
+ .region{display:none}
+}
+@media(max-width:850px){
+ :root{--pad:18px}
+ footer{display:grid;gap:12px;padding-block:17px}
+ .reading{width:auto;display:flex;gap:20px;align-items:center}.caption{white-space:nowrap;gap:10px}
+ #desc{line-height:1.65;min-height:3.3em;margin:0;display:grid;align-items:center}
+ .run{gap:18px}nav button{font-size:14px}h2{font-size:19px}
+ .actions b{display:none}
+ .tools,.actions{padding:3px}
+}
+@media(max-width:610px){
+ :root{--pad:12px}
+ header{height:57px}.brand{gap:6px}.brand svg{width:22px;height:31px}h1{font-size:19px;letter-spacing:.03em}
+ .switch{gap:6px}.switch button,.embedded .switch button{gap:4px;font-size:13px;height:28px;padding:0 8px}
+ #apart{height:36px}.group svg{display:none}
+ .badge,.hint,.actions svg{display:none}
+ .actions{left:8px;top:auto;bottom:9px;transform:none;flex-direction:row;font-size:12px}
+ .actions button{height:28px;padding:0 8px}
+ .light{right:8px;bottom:9px;height:36px;padding:0 7px;font-size:12px}
+ .light input{width:74px}
+ .tools{right:7px;top:45%}.tools button{height:32px;width:28px}
+ .tools svg{width:17px;height:17px}
+ .embedded footer,footer{padding-block:12px 14px;gap:9px}
+ .reading{display:block}#desc{font-size:13px;line-height:1.55;min-height:3.1em;margin-top:4px}
+ .run{gap:5px}#play{width:37px;height:37px}#play svg{width:19px;height:19px}
+ .command{gap:0}.command button{width:23px}
+ nav button{font-size:13px}nav button i{line-height:20px;font-size:13px}
+ .caption{gap:8px}#count{font-size:13px}h2{font-size:17px}
+}
+@media(max-width:410px){
+ .brand svg,#apart svg{display:none}
+ .embedded h1,h1{font-size:17px}
+ .switch button,.embedded .switch button{padding-inline:6px;font-size:12px}
+ .command button{width:20px}
+ :root{--pad:9px}
+}
+@media(max-width:330px){
+ .embedded .brand,.brand{display:none}header{justify-content:center}
+ .light input{width:53px}.tools{right:4px}
+ .actions button{padding-inline:6px}
+}
+@media(max-height:490px) and (min-width:611px){
+ header,.embedded header{height:46px}.brand svg{height:29px;width:21px}h1{font-size:19px}
+ .reading,.hint,.badge{display:none}footer,.embedded footer{display:flex;padding-block:7px}
+ .actions b{display:none}.actions button{height:31px}.tools button{height:31px}
+}
+#sources,#join,.strip button,.primary{padding:7px 13px;border-radius:5px;white-space:nowrap}
+#sources{color:var(--rust);text-decoration:underline;text-underline-offset:4px}
+#join{border:1px solid var(--rust);color:var(--rust)}
+.primary,#join[aria-pressed=true],#music[aria-pressed=true]{background:var(--rust);color:#fff7e6}
+.primary:hover{background:#82240d;color:#fff}
+#show{position:absolute;left:var(--pad);top:18px;letter-spacing:.09em;padding:10px 21px;font-size:15px;box-shadow:0 3px 9px #731c1321}
+.strip{display:flex;align-items:center;gap:8px;position:absolute;left:50%;transform:translateX(-50%);background:#fffcf4ee;border:1px solid var(--line);border-radius:8px;padding:4px;font-size:13px;white-space:nowrap;max-width:98%}
+.strip button{padding:6px 10px;color:var(--rust);font-weight:600}
+.strip button.primary{color:white}
+#workbar,#duelbar{bottom:8px;width:min(460px,96%)}
+.strip input{flex:1}
+#working{min-width:102px;text-align:center}
+#assembly-bar{top:5px}#assembled{padding-left:6px;color:var(--rust)}
+#assembly-name{width:min(31vw,158px);text-align:center;overflow:hidden;text-overflow:ellipsis}
+#tray{position:absolute;bottom:0;display:flex;gap:4px;padding:6px 8px;width:100%;overflow-x:auto;background:#fff8eadd;justify-content:safe center;border-top:1px solid var(--line);scrollbar-width:thin}
+#tray button{flex:0 0 64px;font-size:12px;text-align:center;border-radius:5px;border:1px solid var(--line);touch-action:pan-x;user-select:none;background:#fffaf2;position:relative;cursor:grab}
+#tray button[aria-pressed=true]{color:var(--rust);border-color:var(--rust);background:#ffe3ae}
+#tray img{display:block;width:100%;height:49px;object-fit:contain;margin:3px auto;pointer-events:none}
+#tray button:disabled:after{content:"✓";position:absolute;top:0;right:3px;color:#1b5c3d;font-weight:bold}
+#reference{max-width:min(760px,94%);max-height:94%;background:#fffaf0;border:1px solid var(--line);border-radius:12px;padding:20px;color:inherit}
+#reference::backdrop{background:#2c170fac}#reference .caption{justify-content:space-between}
+.plates{display:grid;grid-template-columns:1fr 1.45fr;gap:12px;margin:14px 0}
+.plates figure{margin:0;text-align:center;font-size:13px}.plates img{display:block;width:100%;height:42vh;object-fit:contain;background:white;margin:0 0 5px}
+#reference p{line-height:1.7;font-size:14px;margin-top:8px}#reference a{color:var(--rust)}
+.busy .badge,.busy .hint,.busy #spin{display:none}
+.performing .tools,.assembling .tools{display:none}
+.assembling canvas{cursor:crosshair}
+.performing canvas{cursor:default}
+@media(max-width:760px){
+ .region,.brand svg,#apart svg{display:none}.brand{gap:0}.switch{gap:4px}
+ .switch button,.embedded .switch button{font-size:12px;padding-inline:6px}.group svg{display:none}
+ #show{top:8px;left:8px;font-size:13px;padding:7px 12px}
+ .tools{right:5px}
+}
+@media(max-width:520px){
+ .brand,.embedded .brand{display:none}header{justify-content:center;padding-inline:3px}
+ .switch,.embedded .switch{justify-content:space-between;width:100%;max-width:410px}
+ .switch button,.embedded .switch button{padding-inline:8px;font-size:13px}
+ .strip{gap:4px;font-size:12px;padding:3px}
+ .strip button{padding:5px 7px}
+ .plates{gap:5px}.plates img{height:26vh}.plates figure{font-size:12px}
+ #reference{padding:14px}#reference p{font-size:13px}
+ #tray img{height:36px}#tray button{flex-basis:56px}
+ #working{min-width:98px}
+ #assembly-bar{width:max-content}
+ #assembly-name{max-width:31vw}
+ #duelbar{width:98%}#clock{min-width:26px}
+ .actions button{padding:0 6px}.light input{width:54px}
+}
+@media(max-width:355px){
+ .switch button,.embedded .switch button{padding-inline:5px;font-size:12px}
+ #assembly-name{max-width:26vw}.strip button{padding-inline:5px}
+ .actions button{padding-inline:4px}.light{padding-inline:4px}
+ nav button{font-size:12px}
+}
+@media(max-height:490px){
+ #show{top:4px;padding:5px 11px}
+ #tray img{height:29px}#tray{padding:2px 6px}
+ .actions{top:58%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 36 46" aria-hidden="true"><path fill="currentColor" d="M2 1L35 2 34 45 1 44Z"/><g fill="none" stroke="#fff1cf" stroke-width="1.8" stroke-linejoin="round"><path d="M5 5H31V41H5Z M10 14Q18 12 18 7Q18 12 26 14L24 20H12Z M10 22Q18 19 26 22 M12 22L13 31 18 37 23 31 24 22 M9 25L17 28V31 M27 25L19 28V31 M16 33H20 M9 16L8 32 M27 16L28 32"/><circle cx="18" cy="15" r="2"/></g></svg>
+    <h1>盐池皮影戏</h1><span class="region">宁夏吴忠 · 传统戏剧</span>
+  </div>
+  <div class="switch">
+    <button id="sources">原图</button>
+    <button id="join">亲手拼装</button>
+    <div class="group" aria-label="观察模式">
+      <button id="solid" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5 M12 12v10"/></svg>影偶</button>
+      <button id="screen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 4h20 M4 4v13h16V4 M12 17v5 M9 22h6"/><circle cx="12" cy="10.5" r="3.5"/></svg>幕影</button>
+    </div>
+    <button id="apart" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5 M2 17l10 5 10-5"/></svg><span>拆解</span></button>
+  </div>
+</header>
+<main id="stage" aria-label="皮影戏偶三维操偶区">
+  <svg class="hills" viewBox="0 0 1440 620" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="currentColor" opacity=".53" d="M0 346L37 361 95 324 131 346 175 320 211 337 235 330 279 367 293 363 351 395 428 408 527 445 642 471 760 474 828 449 885 455 968 393 1012 381 1033 367 1088 389 1191 315 1237 329 1270 312 1321 324 1377 288 1440 315V620H0Z"/>
+    <path fill="currentColor" opacity=".46" d="M0 435Q65 383 149 408T337 448Q463 471 558 515T803 503Q971 441 1112 445T1440 370V620H0Z"/>
+    <path fill="currentColor" opacity=".59" d="M0 481Q86 428 256 515T694 569Q836 529 934 537T1139 515Q1324 439 1440 476V620H0Z"/>
+    <g stroke="currentColor" fill="none" stroke-width="2.3"><path d="M0 176H201Q227 176 227 155Q227 138 210 138Q196 138 196 152Q196 161 206 161H327 M0 188H208Q244 188 244 157Q244 119 209 119Q183 119 180 144H90Q67 144 67 124Q67 107 83 107Q97 107 97 120H137 M1172 238H1326Q1362 238 1362 209Q1362 185 1339 185Q1317 185 1317 206Q1317 217 1330 217H1440 M1125 252H1328Q1375 252 1375 214Q1375 184 1405 184H1440"/></g>
+  </svg>
+  <svg id="grain" aria-hidden="true"><filter id="fiber"><feTurbulence type="fractalNoise" baseFrequency=".46 .69" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#fiber)" opacity=".47"/></svg>
+  <canvas id="model" tabindex="0" aria-label="拖动双手操偶，拖动空白处转动视角，方向键旋转，加减键缩放"></canvas>
+  <div class="actions" aria-label="循环动作">
+    <b>身 段</b>
+    <button aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="5" r="2.5"/><path d="M3 14l5-5h7l3 3 3-8 M11 9v6l-4 7 M11 15l5 6"/></svg>招手</button>
+    <button aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="14" cy="5" r="2.5"/><path d="M4 14l5-5 4 1 4 4 4-1 M13 10l-3 5-3 5H3 M10 15l5 2 2 5"/></svg>行步</button>
+    <button aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="5" r="2.5"/><path d="M2 7l5 4 8-2 6-6 M11 10v6L6 22 M11 16l7-2 1 6"/></svg>亮相</button>
+  </div>
+  <button id="show" class="primary">双人对打</button>
+  <div id="workbar" class="strip" hidden>
+    <button id="again">重演</button>
+    <span id="working"></span>
+    <input id="stroke" type="range" min="0" max="1000" aria-label="本工序进度">
+    <button id="speed">1×</button>
+  </div>
+  <div id="assembly-bar" class="strip" hidden>
+    <b id="assembled"></b><span id="assembly-name" role="status"></span>
+    <button id="undo">撤回</button><button id="assist">提示</button>
+    <button id="restart">重拼</button><button class="primary" id="finish">去操演</button>
+  </div>
+  <div id="tray" aria-label="选择或拖动皮片" hidden></div>
+  <div id="duelbar" class="strip" hidden>
+    <button id="playfight" class="primary">暂停</button>
+    <button id="music" aria-pressed="true">伴奏开</button>
+    <input type="range" id="film" min="0" max="24" step=".01" value="0" aria-label="对打进度">
+    <span id="clock"></span><button id="leave">退场</button>
+  </div>
+  <div class="tools">
+    <button id="plus" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+    <button id="minus" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+    <button id="spin" aria-label="自动旋转" aria-pressed="false" title="自动旋转"><svg viewBox="0 0 24 24"><path d="M9 6C-1 7-1 17 12 17S25 7 14 6 M16 3l-3 3 3 3 M12 13v8"/></svg></button>
+    <button id="reset" aria-label="复位" title="复位"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7 M4 4v7h7"/></svg></button>
+  </div>
+  <div class="hint"><svg viewBox="0 0 24 24"><path d="M8 12V4a2 2 0 0 1 4 0v7-2a2 2 0 0 1 4 0v3-1a2 2 0 0 1 4 0v6l-3 5H9L3 13Q2 10 5 10Z"/></svg><span>拖动手签操偶 · 拖动空白旋转</span></div>
+  <div class="badge">《宁夏非物质文化遗产名录》图版复原</div>
+  <label class="light" hidden>灯距<input type="range" id="lamp" min="320" max="1500" value="750" step="10"></label>
+  <div id="load" role="status">正在装配影偶…</div>
+</main>
+<footer>
+  <div class="reading" aria-live="polite"><div class="caption"><span id="count"></span><h2></h2></div><p id="desc"></p></div>
+  <div class="run">
+    <div class="command">
+      <button id="prev" aria-label="上一步" title="上一步"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="play" aria-label="播放制作全过程" title="播放制作全过程"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></button>
+      <button id="next" aria-label="下一步" title="下一步"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="timeline">
+      <nav aria-label="制作工序">
+        <button><i>01</i>描样</button><button><i>02</i>镂刻</button><button><i>03</i>敷彩</button><button><i>04</i>缀合</button><button><i>05</i>操演</button>
+      </nav>
+      <input id="seek" type="range" min="0" max="4" step=".001" value="4" aria-label="制作进度">
+    </div>
+  </div>
+</footer>
+<dialog id="reference" aria-labelledby="ref-heading">
+  <div class="caption"><h2 id="ref-heading">影偶从哪里来</h2><button id="close" class="primary">关闭</button></div>
+  <div class="plates">
+    <figure><img alt="《宁夏非物质文化遗产名录》所载皮影戏偶"><figcaption>左侧登场 · 皮影戏偶</figcaption></figure>
+    <figure><img alt="西吉皮影合照，取最右侧一件"><figcaption>右侧登场 · 西吉皮影（右一）</figcaption></figure>
+  </div>
+  <p>两图出自<a href="https://mooc1.chaoxing.com/mooc-ans/ztnodedetailcontroller/visitnodedetail?courseId=201903243&amp;knowledgeId=130037635" target="_blank" rel="noopener noreferrer">《宁夏非物质文化遗产名录》“皮影”</a>。第一件图版未注明县别，第二件标为西吉。这里借两件宁夏影偶演示制偶和操签，无法认定为盐池原件。</p>
+  <p>根据照片提取轮廓、冠饰与衣纹，调整朝向和色调。第一件的侧脸和五官为教学补绘。分片、关节和被遮挡处为教学补配，第二件的手脚与兵器借用第一件的形制。对打为新编动作，伴奏为原创器乐，未使用传统剧目录音。</p>
+</dialog>
+<!--VIEWER-->
+</body>
+</html>

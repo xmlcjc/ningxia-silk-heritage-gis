@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>固原传统民居 · 三维营造</title>
+<style>
+:root{--ink:#392f24;--muted:#716554;--red:#993c28;--line:#653b231f;--paper:#fcfaf4;--pad:clamp(18px,3.8vw,74px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.55 "PingFang SC","Microsoft YaHei",sans-serif;background:var(--paper)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;padding:0;background:none;touch-action:manipulation;transition:background .16s,color .16s}
+button:hover{color:var(--red)}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+button:disabled{opacity:.42;cursor:default}
+[hidden]{display:none!important}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+main{height:100dvh;min-height:455px;display:flex;flex-direction:column;overflow:hidden}
+#stage{position:relative;isolation:isolate;flex:1;min-height:0;background:radial-gradient(ellipse at 50% 49%,#fffdf6 5%,#f6f0e4 66%,#eae0ce 117%)}
+#stage:before{content:"";position:absolute;inset:0;opacity:.048;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' width='150' height='150' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3'/%3E%3C/filter%3E%3Cpath fill='black' filter='url(%23n)' d='M0 0h150v150H0z'/%3E%3C/svg%3E")}
+header,.brand,#views,.tools,.actions,.instructions,#next,#play,.hint,.note{display:flex;align-items:center}
+header{position:absolute;top:clamp(19px,3.5vh,48px);left:var(--pad);right:var(--pad);z-index:2;justify-content:space-between;pointer-events:none}
+.brand{gap:14px}
+.seal{width:43px;height:54px;color:var(--red)}
+h1,h2{margin:0;font-family:"Songti SC","STSong","SimSun",serif;letter-spacing:.07em;line-height:1.2}
+h1{font-size:clamp(26px,2.26vw,42px)}
+.kicker{color:var(--red);letter-spacing:.19em;font-size:12px;margin-bottom:5px}
+#views,.tools{border:1px solid #6b442f38;background:#fffdf8e8;border-radius:8px;padding:4px;box-shadow:0 3px 12px #4d301408;pointer-events:auto}
+#views button{border-radius:5px;padding:8px 15px;display:flex;gap:6px;align-items:center;font-size:14px}
+#views button[aria-pressed=true]{background:#4b3a2b;color:white}
+.tools{position:absolute;right:var(--pad);top:52%;transform:translateY(-50%);flex-direction:column;z-index:2}
+.tools button{width:39px;height:43px;display:grid;place-items:center;border-radius:4px}
+.tools button:hover{background:#efe7d9}
+.tools button+button{border-top:1px solid var(--line)}
+#viewport{position:absolute;inset:72px 0 22px;overflow:hidden}
+canvas,#still{width:100%;height:100%;display:block;touch-action:none;object-fit:contain}
+canvas{cursor:grab}
+canvas:active{cursor:grabbing}
+#point{position:absolute;z-index:1;transform:translate(-50%,-50%);border:2px solid #fffcf5;color:white;background:var(--red);border-radius:50%;box-shadow:0 0 0 7px #b4442f33,0 2px 8px #39200670;display:grid;place-items:center;width:43px;height:43px;touch-action:none;cursor:ns-resize}
+#point svg{width:25px;height:25px}
+#point:hover{background:#73301e}
+#point span{position:absolute;top:calc(100% + 9px);background:#443324ee;border-radius:4px;white-space:nowrap;padding:3px 9px;font-size:12px;pointer-events:none}
+#tooltip{position:absolute;z-index:2;padding:7px 13px;background:#412d1fee;color:#fff7e6;border-radius:5px;pointer-events:none;font-size:14px;max-width:80%}
+#guides{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke-width:1.3}
+#guides path{stroke:#974c31;filter:drop-shadow(0 1px 1px #ffffffbc)}
+#guides circle{fill:var(--red);stroke:var(--paper)}
+#guides text{fill:#6c321e;stroke:none;font:600 13px "Microsoft YaHei",sans-serif}
+#guides rect{stroke:#773a212c;fill:#fffaf0ef}
+#loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--muted)}
+.hint,.note{gap:8px;position:absolute;bottom:18px;font-size:12px;color:var(--muted);pointer-events:none}
+.hint{left:var(--pad)}
+.note{right:var(--pad);letter-spacing:.05em}
+#compass{position:absolute;left:var(--pad);top:50%;width:47px;height:47px;pointer-events:none;color:#6d5433}
+#compass text{font:12px serif;stroke:none;fill:currentColor}
+footer{padding:clamp(16px,2.5vh,32px) var(--pad) clamp(16px,3vh,38px);border-top:1px solid var(--line)}
+.instructions{justify-content:space-between;gap:4vw}
+h2{font-size:clamp(20px,1.59vw,30px);display:flex;align-items:baseline;gap:12px}
+#order{font:italic 18px Georgia,serif;color:var(--red);letter-spacing:.03em}
+#text{font-size:14px;color:#675b4b;margin:7px 0 0;line-height:1.75;min-height:3.5em;max-width:650px}
+.actions{gap:clamp(12px,1.8vw,34px);white-space:nowrap}
+#motion{display:flex;align-items:center;gap:6px;color:#69533d;font-size:14px;min-height:36px}
+#motion:before{content:'';display:block;width:28px;height:16px;border-radius:12px;background:radial-gradient(circle at 8px 50%,white 5px,transparent 6px),#988d80}
+#motion[aria-checked=true]:before{background:radial-gradient(circle at 20px 50%,white 5px,transparent 6px),var(--red)}
+#play,#next{font-size:15px;justify-content:center;gap:8px;border-radius:6px}
+#play{color:#694f37;padding:10px 4px}
+#play:hover{color:var(--red)}
+#play svg{width:23px;height:23px}
+#next{padding:13px 23px;min-width:152px;background:var(--red);color:#fffaf0;letter-spacing:.06em}
+#next:hover{background:#78311f}
+nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:clamp(15px,2.5vh,31px);border-top:1px solid var(--line);padding-top:clamp(14px,2.4vh,26px)}
+nav button{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-size:15px;min-height:42px}
+nav button+button{border-left:1px solid var(--line)}
+nav svg{width:34px;height:34px;stroke-width:1.5;color:#8f775d}
+nav i{display:block;text-align:left;font:12px/1.32 Georgia,serif;letter-spacing:.06em}
+nav [aria-current=step],nav [aria-current=step] svg{color:var(--red);font-weight:600}
+nav [aria-current=step]:after{content:'';position:absolute;left:18%;right:18%;top:calc(-1 * clamp(14px,2.4vh,26px) - 1px);height:2px;background:var(--red)}
+nav .done i{color:var(--red)}
+@media(max-width:970px){
+.brand{gap:8px}.seal{width:32px;height:44px}h1{font-size:24px}.kicker{font-size:10px}
+#views button{padding:7px 10px;font-size:13px}
+nav button{gap:6px;font-size:14px}nav svg{width:27px;height:27px}
+#next{padding:11px 15px;min-width:126px}
+#text{font-size:13px}
+.tools button{width:33px;height:36px}
+.instructions{gap:20px}
+}
+@media(max-height:690px){
+header{top:13px}.hint,.note{bottom:10px}#viewport{top:53px;bottom:8px}
+footer{padding-block:14px}nav{margin-top:11px;padding-top:11px}
+nav [aria-current=step]:after{top:-12px}
+#text{margin-top:5px;line-height:1.56;min-height:3.12em}
+}
+@media(max-width:720px){
+:root{--pad:16px}
+main{min-height:530px}
+header{display:block;top:19px}
+#views{margin-top:14px;max-width:420px;padding:3px}
+#views button{flex:1;justify-content:center;padding:6px 0;font-size:13px;gap:4px;white-space:nowrap}
+#views svg{width:16px;height:16px}
+#viewport{inset:116px 0 32px}
+.tools{top:auto;bottom:5px;transform:none;flex-direction:row;padding:2px}
+.tools button{width:33px;height:32px}
+.tools button+button{border:0;border-left:1px solid var(--line)}
+.tools svg{width:17px;height:17px}
+.note{top:31px;bottom:auto;max-width:130px;font-size:10px}
+.hint{font-size:11px;bottom:14px;gap:4px}.hint svg{display:none}
+#compass{width:33px;height:33px;top:127px}
+.instructions{display:block}
+.actions{margin-top:12px;justify-content:space-between}
+#next{flex:1;max-width:230px}#next,#play{padding-block:10px;font-size:14px}
+footer{padding:16px var(--pad)}
+h2{font-size:20px}
+#text{margin-top:6px;font-size:13px;min-height:4.8em;line-height:1.6}
+nav{margin-top:12px;padding-top:12px}
+nav button{font-size:13px;flex-direction:column;gap:3px}
+nav i{display:none}
+nav [aria-current=step]:after{top:-13px}
+nav svg{width:26px;height:26px}
+}
+@media(max-width:720px) and (max-height:690px){
+main{min-height:440px}
+.brand,.note{display:none}
+header{top:9px}
+#views{margin:0 auto}
+#viewport{inset:45px 0 37px}
+#compass{top:58px;width:28px}
+footer{padding-block:12px}
+h2{font-size:17px}
+#text{font-size:12px;margin:4px 0 0;line-height:1.5;min-height:4.5em}
+#next,#play{padding-block:7px}
+.actions{margin-top:5px}
+nav{margin-top:8px;padding-top:6px}
+nav [aria-current=step]:after{top:-7px}
+nav svg{width:21px;height:21px}
+}
+@media(max-width:390px){:root{--pad:10px}nav button{font-size:12px}.hint{font-size:10px}#views svg{display:none}.note{max-width:84px;line-height:1.4;top:26px}.tools button{width:30px}.hint{max-width:130px}}
+@media(min-width:721px) and (max-height:555px){.brand{display:none}header{justify-content:center}footer{padding-block:12px}#text{font-size:13px}.instructions{gap:15px}#views button{padding-block:4px}#viewport{inset:44px 0 6px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+#weather{display:flex;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);border-radius:7px;padding:3px;gap:2px;background:#fffdf8ed;border:1px solid var(--line);box-shadow:0 2px 9px #18233426}
+#weather button{padding:5px 13px;white-space:nowrap;font-size:13px;border-radius:4px}
+#weather button[aria-pressed=true]{background:#43576b;color:#fff}
+#stage.winter #viewport{inset:0}
+.winter .brand,.winter .hint,.winter .note,.winter #compass{border-radius:6px;padding:5px 10px;background:#fffdf8e8}
+.winter #compass{padding:3px}
+.winter .hint,.winter .note{bottom:15px}
+.winter .hint svg{display:none}
+.winter #still{object-fit:contain;background:#d3dce4}
+#veil{position:absolute;inset:0;pointer-events:none;z-index:1}
+@media(min-width:721px) and (max-width:875px){
+  #views button{padding-inline:7px;gap:3px}
+  #views svg{width:16px}
+  .winter .note{display:none}
+}
+@media(max-width:720px){
+  #views{max-width:480px}
+  .winter .hint,.winter .brand,.winter .note{display:none}
+  .winter header{top:7px}
+  .winter #views{margin:0 auto}
+  .winter #compass{top:55px}
+  #weather{left:var(--pad);bottom:5px;transform:none}
+  #weather button{padding:5px 7px;font-size:12px}
+}
+@media(max-width:475px){#views svg{display:none}}
+@media(max-width:390px){.actions{gap:6px}#motion{font-size:12px;gap:3px}#play{gap:3px;padding-inline:1px}#next{min-width:112px;padding-inline:6px}}
+@media(max-width:365px){#weather button{padding-inline:5px}.winter .tools button{width:28px}}
+</style>
+</head>
+<body>
+<main>
+  <section id="stage" aria-label="固原传统民居三维观察区">
+    <header>
+      <div class="brand">
+        <svg class="seal" viewBox="0 0 42 54" aria-hidden="true">
+          <rect x="2" y="2" width="38" height="50" rx="4" stroke-width="2.8"/>
+          <path d="M7 18L21 8l14 10M8 22h26M11 22v24m20-24v24M8 46h26M17 46V28h8v18M21 28v18M17 15h8M7 35h4m20 0h4" stroke-width="2.4"/>
+        </svg>
+        <div><div class="kicker">宁夏 · 传统建筑营造技艺</div><h1>固原传统民居</h1></div>
+      </div>
+      <div id="views" role="group" aria-label="观察方式">
+        <button data-view="home"><svg viewBox="0 0 24 24"><path d="M2 10l4-6h12l4 6H2m3 0v10h14V10M10 20v-6h4v6M4 20h16"/></svg>主房</button>
+        <button data-view="frame"><svg viewBox="0 0 24 24"><path d="M2 9l10-6 10 6M4 12h16m-14 0v9m12-9v9M12 12V7M9 20h6"/></svg>揭瓦</button>
+        <button data-view="cut"><svg viewBox="0 0 24 24"><path d="M3 3h18v6h-6v6H9v6H3zM3 9h12m-6 0V3m-6 12h6m10-2v8m-4-4h8"/></svg>剖墙</button>
+        <button data-view="yard"><svg viewBox="0 0 24 24"><path d="M3 3h18v5H3zm0 8h5v9H3zm13 0h5v9h-5zm-5 9h2"/></svg>三合院</button>
+        <button data-view="village"><svg viewBox="0 0 24 24"><path d="m2 12 6-7 5 6 3-4 6 7M4 20v-7l4-4 4 4v7zm10 0v-5l3-3 4 4v4zM8 20v-3"/></svg>冬日村落</button>
+      </div>
+    </header>
+    <div id="viewport">
+      <div id="loading">正在搭建模型…</div>
+      <svg id="guides" aria-hidden="true"></svg>
+      <button id="point" hidden><svg viewBox="0 0 24 24"><path d="M6 12l6-6 6 6m-12 6 6-6 6 6"/></svg><span></span></button>
+      <div id="tooltip" hidden></div>
+    </div>
+    <div class="tools">
+      <button id="plus" title="放大" aria-label="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button id="minus" title="缩小" aria-label="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button id="plan" title="俯视" aria-label="俯视"><svg viewBox="0 0 24 24"><path d="M3 4h18v16H3zm0 8h18M9 4v8m6 0v8"/></svg></button>
+      <button id="reset" title="复位视角" aria-label="复位视角"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1 6"/></svg></button>
+    </div>
+    <svg id="compass" viewBox="-24 -24 48 48" aria-hidden="true">
+      <g><path fill="#a03926" stroke="none" d="M-5 4L0-11 5 4 0 1Z"/><path d="M-5 4L0 15 5 4 0 1Z" stroke-width="1.1"/><text y="-13" text-anchor="middle">北</text></g>
+    </svg>
+    <div class="hint"><svg viewBox="0 0 24 24"><path d="M4 11c-7 7 17 9 17 2l-1-2M11 14l-3 3 3 3M12 3v9"/></svg><span></span></div>
+    <div class="note">结构示意 · 比例未经测绘</div>
+    <div id="weather" role="group" aria-label="冬季天气与光照" hidden>
+      <button data-sky="village">雪晴</button>
+      <button data-sky="dusk">暮色</button>
+      <button data-sky="snow">飘雪</button>
+    </div>
+  </section>
+  <footer>
+    <div class="instructions">
+      <div aria-live="polite" aria-atomic="true">
+        <h2><em id="order"></em><span id="title"></span></h2>
+        <p id="text"></p>
+      </div>
+      <div class="actions">
+        <button id="motion" role="switch" aria-checked="true" title="开关施工动效和天气动画">动效</button>
+        <button id="play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path id="symbol" fill="currentColor" stroke="none" d="M10 7l7 5-7 5z"/></svg><span>自动演示</span></button>
+        <button id="next"><span>开始营造</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+      </div>
+    </div>
+    <nav aria-label="七道营造工序"></nav>
+  </footer>
+</main>
+<!--VIEWER-->
+</body>
+</html>

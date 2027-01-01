@@ -37,6 +37,7 @@
                 <li><router-link to="/map">GIS地图</router-link></li>
                 <li><router-link to="/screen">3D大屏</router-link></li>
                 <li><router-link to="/archive">数字档案</router-link></li>
+                <li><router-link to="/communication">文化传播</router-link></li>
               </ul>
             </div>
 

@@ -4,7 +4,7 @@
       <svg
         :viewBox="`0 0 ${MAP_W} ${MAP_H}`"
         role="img"
-        :aria-label="`宁夏地理分布示意图：黄河、${silkRoadRoutes.length} 条古道与本站 ${heritageData.length} 条选录样本`"
+        :aria-label="`宁夏地理分布示意图：黄河、${silkRoadRoutes.length} 条古道与${heritageData.length} 个地图展示点`"
       >
         <defs>
           <clipPath id="nx-province-clip">
@@ -117,16 +117,11 @@
       </svg>
     </div>
 
-    <p class="geo-map__credit">
-      卫星影像：EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0；
-      行政边界：© OpenStreetMap contributors（ODbL 1.0）
-    </p>
-
     <figcaption class="geo-map__caption">
-      <span class="legend-item"><i class="legend-dot"></i>选录样本 {{ heritageData.length }}</span>
+      <span class="legend-item"><i class="legend-dot"></i>展示点 {{ heritageData.length }}</span>
       <span class="legend-item"><i class="legend-route"></i>古道示意 {{ silkRoadRoutes.length }}</span>
       <span class="legend-item"><i class="legend-river"></i>黄河</span>
-      <span class="legend-source">点位为展示位置，邻近点可能重合</span>
+      <span class="legend-source">点位为示意位置，同区域点位已错开</span>
     </figcaption>
   </figure>
 </template>
@@ -135,7 +130,8 @@
 import { computed } from 'vue'
 import outline from 'virtual:geo-outline'
 import cityGeo from 'virtual:geo-cities'
-import { heritageData, silkRoadRoutes } from '../data/heritageData'
+import { silkRoadRoutes } from '../data/heritageData'
+import { mapArchiveData as heritageData } from '../data/archiveData'
 import yellowRiverGeo from 'virtual:geo-river'
 import satImage from '../assets/textures/nx_sat.webp'
 
@@ -229,7 +225,7 @@ const routePaths = silkRoadRoutes.map((route) => {
 })
 
 // ============ 非遗点位 ============
-const LEVEL_KEY = { 国家级: 'national', 自治区级: 'regional', 市级: 'municipal', 待核实: 'pending' }
+const LEVEL_KEY = { 国家级: 'national', 自治区级: 'regional', 市级: 'municipal', 县级: 'municipal', 待核实: 'pending' }
 const LEVEL_RADIUS = { national: 4.2, regional: 3.3, municipal: 2.8, pending: 3.1 }
 
 const points = heritageData.map((item) => {
@@ -424,14 +420,6 @@ const callouts = computed(() => calloutDefs.map((def) => {
 }
 
 // ---- 图例 ----
-.geo-map__credit {
-  margin: var(--space-2) 0 0;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-
 .geo-map__caption {
   display: flex;
   align-items: center;

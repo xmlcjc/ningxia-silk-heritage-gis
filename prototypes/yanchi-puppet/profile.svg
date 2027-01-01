@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="555" height="690" viewBox="550 300 185 230">
+  <!-- Detail drawn in the coordinates of plate 06a5, before mirroring.
+       The original crown, hanging ornament, hair and neck surround this inlay. -->
+  <defs>
+    <linearGradient id="leather" x1="0" y1="0" x2="1" y2=".25">
+      <stop stop-color="#e79d47"/>
+      <stop offset=".28" stop-color="#ffda86"/>
+      <stop offset=".65" stop-color="#f9c471"/>
+      <stop offset="1" stop-color="#bc592e"/>
+    </linearGradient>
+    <radialGradient id="rouge">
+      <stop stop-color="#cb371a" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#e34b18" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#leather)" stroke="#501e11" stroke-width="6" fill-rule="evenodd"
+          d="M611 320 Q595 338 600 365 L604 377 Q605 384 597 394 L580 412
+             Q577 417 585 418 L598 419 L598 425 L590 433 L597 438 L593 446
+             Q602 447 602 456 Q597 478 617 479 Q638 480 659 468
+             Q672 486 694 499 L708 468 Q683 455 674 432 L667 362 L655 337 Z
+             M621 454 Q642 452 657 432 Q652 451 635 458 Q623 463 621 454 Z"/>
+    <path fill="#431913" d="M607 323 L623 314 Q649 338 670 334 L678 411
+             Q659 397 657 360 Q639 342 607 323Z"/>
+    <path fill="none" stroke="#c9571e" stroke-width="6" d="M609 319 Q638 340 664 339"/>
+    <path fill="none" stroke="#ffcc57" stroke-width="2.5" d="M609 318 Q638 338 664 338"/>
+    <ellipse cx="643" cy="406" rx="27" ry="25" fill="url(#rouge)"/>
+    <path fill="#401312" d="M605 363 C610 345 635 356 653 346
+             C646 360 623 357 610 366 Q605 369 605 363Z"/>
+    <path fill="#a22615" d="M609 378 Q623 360 657 360 Q645 376 609 378Z"/>
+    <path fill="#ffedba" stroke="#41180f" stroke-width="3.6"
+          d="M609 382 Q620 372 650 371 Q631 395 609 382Z"/>
+    <circle cx="622" cy="380" r="7.4" fill="#29120e"/>
+    <circle cx="620" cy="378" r="2.1" fill="#fff2c7"/>
+    <path fill="#29120e" d="M606 383 Q614 372 632 371 Q648 369 658 362
+             Q653 376 635 376 Q620 377 606 383Z"/>
+    <path fill="#8b2e18" d="M594 416 Q604 407 610 414 Q605 413 601 418Z"/>
+    <path fill="#c62112" stroke="#711911" stroke-width="2.3"
+          d="M592 433 Q596 425 603 429 Q611 434 619 430 Q608 441 601 446 L594 445
+             L598 438 Z"/>
+    <path fill="none" stroke="#481511" stroke-width="3" d="M595 437 Q609 437 618 431"/>
+    <path fill="none" stroke="#a43c19" stroke-width="2.7" d="M664 456 Q660 464 652 469"/>
+    <path fill="#f5b958" stroke="#532015" stroke-width="4"
+          d="M667 403 C684 380 696 407 680 423 Q667 437 663 420"/>
+    <path fill="none" stroke="#902814" stroke-width="3.5" d="M671 411 Q680 398 681 408 L673 418"/>
+    <circle cx="674" cy="432" r="7.4" fill="#bd2915" stroke="#501c0e" stroke-width="3"/>
+    <circle cx="674" cy="431" r="3.2" fill="#ffd269"/>
+  </g>
+</svg>

@@ -42,11 +42,28 @@
         <div class="case-method">
           <div>
             <h3>如何测量</h3>
-            <p>使用本站档案坐标与环灵道示意线的 {{ route.coordinates.length }} 个顶点，以每个样本点为原点，将经纬度差近似换算为平面千米。对相邻顶点构成的每段求最近距离，取其中最小值。</p>
+            <p>把样本点和环灵道示意线的 {{ route.coordinates.length }} 个顶点放进同一张以样本点为原点的平面图，按下面方法把经纬度换算成千米，再求样本点到每一段线路的最短距离，取其中的最小值。</p>
             <details>
               <summary>查看换算方法与路线顶点</summary>
-              <p>取地球平均半径 6371.0088 千米。纬度差乘以 π × 6371.0088 / 180，经度差在此基础上再乘以样本纬度的余弦。垂足超出线段时选最近端点。下列顶点按经度、纬度排列，单位为度。</p>
-              <p>{{ route.coordinates.map(pair => pair.join('，')).join(' → ') }}</p>
+              <p>换算分三步：第一，取地球平均半径 6371.0088 千米，纬度每差 1 度约合 111.2 千米；第二，经度每差 1 度的距离，用同一数值再乘以该点纬度的余弦，纬度越高，东西方向的实际距离越短；第三，把经纬度差分别乘以这两个系数，得到以样本点为原点的平面坐标，即向东、向北各多少千米。</p>
+              <p>求距离时，把线路上相邻两个顶点连成一段，逐段计算样本点到线段的最短距离；如果最近点落在线段两端之外，就取样本点到较近端点的距离。所有线段距离中的最小值，就是样本点到示意线的距离。</p>
+              <p>下列为环灵道示意线的顶点坐标：</p>
+              <table class="vertex-table" aria-label="环灵道示意线顶点坐标">
+                <thead>
+                  <tr>
+                    <th scope="col">序号</th>
+                    <th scope="col">经度（°E）</th>
+                    <th scope="col">纬度（°N）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="([lng, lat], index) in route.coordinates" :key="index">
+                    <td>{{ index + 1 }}</td>
+                    <td>{{ lng }}</td>
+                    <td>{{ lat }}</td>
+                  </tr>
+                </tbody>
+              </table>
             </details>
           </div>
           <div>
@@ -614,6 +631,22 @@ const finding = Number(difference)
 
 .case-method { margin: var(--space-8) 0; }
 .case-method details { margin-top: 8px; }
+.vertex-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+.vertex-table th,
+.vertex-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-border-light);
+  text-align: left;
+}
+.vertex-table th { color: var(--color-text-medium); font-weight: 600; }
+.vertex-table th:first-child,
+.vertex-table td:first-child { width: 3.5em; text-align: right; }
 .case-distance strong {
   margin: 0 4px;
   color: var(--color-primary);

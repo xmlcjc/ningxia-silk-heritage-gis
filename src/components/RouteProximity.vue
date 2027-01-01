@@ -45,7 +45,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { heritageData, silkRoadRoutes } from '../data/heritageData.js'
+import { silkRoadRoutes } from '../data/heritageData.js'
+import { mapArchiveData as heritageData } from '../data/archiveData.js'
 import { analyzeBuffer, routeDistances } from '../utils/routeProximity.js'
 
 const route = useRoute()

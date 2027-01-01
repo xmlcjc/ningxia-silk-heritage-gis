@@ -103,7 +103,7 @@
             <p class="eyebrow"><span>02</span>地理分布</p>
             <h2>五市之间，非遗分布在哪里</h2>
             <p class="section-desc">
-              本站 {{ stats.total }} 条选录样本覆盖宁夏 {{ stats.cities }} 个地市。
+              本站收录 {{ stats.total }} 条图文档案，其中 {{ stats.points }} 个展示点分布在宁夏 {{ stats.cities }} 个地市。
               下列数字仅反映本站收录情况。档案中的名录级别、展示点和历史线索可在详情页逐项查看。
             </p>
           </div>
@@ -117,7 +117,7 @@
               <span class="city-count">{{ city.count }}</span>
             </div>
           </div>
-          <p class="data-note">按平台非遗数据库的申报地区统计，共 {{ stats.total }} 项。</p>
+          <p class="data-note">地市按展示点所在地统计，类别和级别按全部图文档案统计。</p>
         </div>
 
         <div class="distribution-side" data-reveal data-reveal-delay="120">
@@ -251,7 +251,8 @@
 <script setup>
 import { Icon } from '@iconify/vue'
 import HomeGeoMap from '../components/HomeGeoMap.vue'
-import { heritageData, silkRoadRoutes, categories } from '../data/heritageData'
+import { heritageData, silkRoadRoutes } from '../data/heritageData'
+import { archiveData, archiveCategories } from '../data/archiveData'
 import { getProjectStats } from '@/data/project'
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -260,7 +261,7 @@ const pad = (n) => String(n).padStart(2, '0')
 const stats = getProjectStats()
 
 const platformStats = [
-  { value: String(stats.total), unit: '条', label: '本站选录样本' },
+  { value: String(stats.total), unit: '条', label: '图文档案' },
   { value: String(stats.cities), unit: '市', label: '覆盖地市' },
   { value: String(stats.routes), unit: '条', label: '古道示意' },
   { value: String(stats.categories), unit: '类', label: '遗产类别' }
@@ -291,12 +292,12 @@ const cityStats = cityRows.map((item) => ({
   percent: Math.round((item.count / cityMax) * 100)
 }))
 
-const categoryStats = categories
+const categoryStats = archiveCategories
   .filter((name) => name !== '全部')
-  .map((name) => ({ name, count: heritageData.filter((item) => item.category === name).length }))
+  .map((name) => ({ name, count: archiveData.filter((item) => item.category === name).length }))
   .filter((item) => item.count > 0)
 
-const LEVEL_KEY = { 国家级: 'national', 自治区级: 'regional', 市级: 'municipal', 待核实: 'pending' }
+const LEVEL_KEY = { 国家级: 'national', 自治区级: 'regional', 市级: 'municipal', 县级: 'municipal', 待核实: 'pending' }
 const levelOrder = Object.keys(LEVEL_KEY)
 const levelRaw = levelOrder
   .map((name) => ({

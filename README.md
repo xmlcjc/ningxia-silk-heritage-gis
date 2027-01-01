@@ -91,7 +91,7 @@ ningxia-silk-heritage-gis/
 │   ├── build-ningxia-textures.mjs # 地形纹理与市域边界数据生成脚本
 │   └── sync-viewer.mjs            # 三维查看器静态资源同步（predev/prebuild 自动执行）
 ├── public/
-│   ├── heritage/              # 20 个项目的压缩照片（封面/缩略图/图集）
+│   ├── heritage/              # 43 组项目照片（封面、列表缩略图和图集）
 │   ├── models/                # 5 个 .sog 文件，含 3 个场景与 2 个区域文化背景模型
 │   │   └── polyhaven/         # 停用的通用器物源文件，构建时排除
 │   ├── fonts/                 # 方案A 自托管子集字体（woff2）
@@ -120,32 +120,33 @@ ningxia-silk-heritage-gis/
 - 锚点落点与吸顶导航对齐（桌面 132px、≤768px 124px），章节小标题不被遮挡
 
 ### GIS 地图（核心）
-- 20 项非遗点位按级别差异化标注（国家级 / 自治区级 / 市级），带破土萌芽入场动画
+- 43 项非遗点位按名录级别标注（国家级、自治区级、县级、待核实）；新增 23 项的示意坐标按项目介绍推断并落在对应区县边界内，同区县点位已错开
 - 4 条由项目组绘制、史料依据待核实的丝路古道示意线：**萧关道、环灵道、长安西域道、灵州道**，以及黄河宁夏段真实河道
 - 点击古道：视角飞行居中，选中路线加粗高亮、其余古道与非沿线点位弱化，古道简介卡片弹出（里程、沿线非遗）
 - 古道与下方 ECharts 图表联动（类别分布、地市分布、历史时期），再次点击取消联动
 - 在 `/protection#proximity` 可按 5、10、25、50、100 千米半径比较古道缓冲区内的展示点，也可对比线路标签与空间最近的古道。按局部平面点线最短距离计算，支线独立处理，边界计入。示意点、线和半径仅用于探索样本，不能证明传播关系。
-- 年代标签属于站内整理结果。缺乏具体仪式年代依据的青铜峡黄河祭祀单列为“年代待核实”，可筛选，不参与时间轴播放。
+- 年代标签属于站内整理结果。缺乏年代依据的条目（含青铜峡黄河祭祀）单列为“年代待核实”，可筛选，不参与时间轴播放。
 - 古道名称标签带屏幕空间碰撞检测与自动避让
 - 地市 / 类别 / 时期 / 等级多维度筛选、时光回放时间轴、点位详情弹窗；时间轴与「历史时期」筛选互斥，避免规则冲突产生零结果
-- 同址重叠点位自动合并为「重叠点」，点击弹出选择面板，保证每个点位都能独立进入详情页
+- 默认全境视图以小圆点平铺全部 43 个项目（一个项目一个点，不用数字聚合），放大到 10 级起自动切换为带图标的完整图钉，点位仍可点击进入详情页
 - 筛选变化后地图填色、图例、统计卡片与项目列表共用同一套结果，数据口径一致
-- 工具栏：缩放至全图、距离测量、打印、全屏；图例样本与地图标记同构（圆 + 底部尖角图钉，配色 / 形状 / 尺寸比例一致），比例尺内嵌图例卡片
+- 工具栏：缩放至全图、距离测量、打印、全屏；图例与地图共用同一套图钉。八角花、四瓣花、实心圆和虚线环分别表示国家级、自治区级、县级和待核实。图例内含比例尺，可按级别筛选
 - 打印时自动隐藏导航、筛选与工具栏，保留地图、图例、比例尺与数据来源说明，并等待瓦片加载完成后再输出
 - 支持地图视图 / 列表视图切换：标记弹窗顶部带项目缩略图；列表视图以缩略图、等级徽章与标签胶囊呈现，点击列表项弹出左图右文的快速预览弹窗
 - 支持从非遗详情页深链直达（`/map?id=5&zoom=12`，项目 ID 优先于旧链接中的坐标），地图自动飞行到项目坐标并弹开信息气泡
 - 地图与大屏在 URL 中保留项目、地市、古道、类别、级别和时期，地图还记录关键词与时间轴开关。选中项目、地市或古道会新增历史记录，输入和回放更新当前记录。前进、后退和刷新时只恢复符合筛选的详情
 
 ### 三维数据大屏（`/screen`）
-全屏沉浸式数据大屏，采用赭石·鎏金·宣纸暖色调，初始 45° 俯视、上北下南：
+大屏采用深青色背景，概览数字为米白色，国家级点位用金色突出。初始视角为 45° 俯视，上北下南。
 - 卫星影像 + 高程位移（displacement）构建真实起伏的 3D 地形，配 SRTM 高程与 Sobel 法线纹理
 - **地形分层设色**（可开关）：沿 DEM 按海拔叠加色带（低海拔绿 → 黄土高原黄 → 贺兰山顶白），采用世界空间中心差分法线保证顶视与斜视下起伏层次一致
 - 周边省级行政区参照层（甘肃 / 内蒙古 / 陕西），以圆盘边界裁切并径向淡出；参照层填充与省界线统一贴合 DEM 地形，与宁夏五市省界无缝衔接；省名锚点经"点在多边形内"校验落在真实省界内；可一键隐藏切换为仅看宁夏
 - 五地市行政边界贴地渲染，市名 Sprite 标签始终面向相机；鼠标悬停时市域鎏金、边界**单点脉冲流光**（沿边界匀速跑动一个亮点）；点击相机 45° 飞行聚焦
 - 4 条丝路古道（萧关道、环灵道、长安西域道、灵州道三段）以 Catmull-Rom 平滑曲线 + 贴地流光管线呈现，各配主题色名称标牌；支持点击聚焦，聚焦后右栏名录、环形图、年代图、地市柱图自动联动（沿线项目收敛、柱图高亮）
-- 20 项非遗点位立体标注，支持鼠标悬停提示与点击查看；点击标记弹出项目详情卡片，有场景预览的条目内嵌三维查看，区域文化背景模型从完整档案进入。没有对应模型的条目保留文字提示
+- 43 项非遗点位立体标注，支持鼠标悬停提示与点击查看；点击标记弹出项目详情卡片，有场景预览的条目内嵌三维查看，区域文化背景模型从完整档案进入。没有对应模型的条目保留文字提示
 - 右下角图例、返回主站；组件卸载时自动释放 Three.js 几何体 / 材质 / 纹理与 ECharts 实例
-- **减少动态效果**：系统开启「减少动态效果」时冻结星尘、流光、脉冲环与飞行线路，ECharts 关闭动画，同时保留 rAF 与全部交互；运行时切换偏好即时生效
+- **光效** 默认播放星尘漂浮、点位起伏、脉冲环和飞线流光。点击地图上方的光效按钮可暂停，再次点击从原处继续。手机上仅显示暂停或播放图标。
+- **图表交互** 地图和大屏共用同一套类别配色。悬停环形图或类别名称可看占比，悬停柱条可看数量。系统开启「减少动态效果」时，镜头切换和图表入场不播放位移动画，悬停保留短暂的颜色渐变。
 - **移动端数据抽屉**：左/右栏可通过顶栏按钮切换，配半透明遮罩、44px 关闭按钮，支持 Esc 关闭、点击遮罩关闭，关闭后焦点返回触发按钮；1024 横屏默认展开左栏，首屏即可看到统计数据
 - 三个 ECharts 图表均提供屏幕阅读器可读的文本摘要，左右面板带 `aria-label`，展开状态通过 `aria-expanded` / `aria-controls` 同步
 
@@ -209,10 +210,13 @@ npm run test:all
 
 二维地图的影像和地形底图位于 `src/assets/basemaps/`。外围概览覆盖东经 95.625°–118.125°、北纬 27.059°–45.089°，宁夏核心区保留更细的底图。地图缩放到 9 级起，按视野叠加核心区的四块高清图，核心区图幅由 2048 × 2816 提升到 4096 × 5632。影像来自 [EOX Sentinel‑2 cloudless 2016](https://new.eox.at/2017/08/sentinel-2-global-cloudless-mosaic/)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。地形由 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的 Terrarium 和 GeoTIFF 高程数据生成晕渲及分层设色，SRTM 数据由美国地质调查局提供。
 
-当前为纯前端应用，结构化数据集中在 `src/data/heritageData.js`：
+图文档案由 `src/data/archiveData.js` 汇总。地图、三维大屏、首页分布图与古道邻近分析统一读取其导出的 `mapArchiveData`（43 条全量口径）。新增 23 条国家级档案的示意点位见 `src/data/archiveGeo.js`，坐标按项目介绍推断并校验落在对应区县 OSM 边界内；同区县点位已做交错偏移，避免重合。
 
-- 20 条宁夏代表性非遗项目，每条含项目概述、技艺特色、文化价值三段文字，以及地理坐标、历史时期、传承人、保护级别等属性
-- 项目照片位于 `public/heritage/NN/`（`cover.jpg` 封面、`thumb.jpg` 缩略图、图集 `01.jpg` 起），经统一压缩优化
+- 43 条图文档案中，28 条为国家级、9 条为自治区级、1 条为县级，另有 5 条地方文化资料待核。名录索引按条目计数，允许多个条目对应一份图文档案。
+- 新增的 23 条国家级档案（ID 21–43）按中国非遗网详情页 ID 关联 `src/data/nationalProfiles.js` 和 `src/data/heritageCatalogue.js`，同编号子项分开记录。每条保留项目原文链接，传承人按姓名、项目和申报地核对。
+- 项目照片位于 `public/heritage/NN/`。原有 20 项沿用 JPG（封面 `cover.jpg`、缩略图 `thumb.jpg`、图集 `01.jpg` 等），新增 23 项使用 WebP（`cover.webp`、`thumb.webp`、`01.webp` 等），43 项各 5 张、共 215 张照片。首张照片用作封面并另生成列表缩略图，其余 4 张按顺序编入图集。全部 43 项均设地图示意点，新增 23 项示意坐标按项目介绍推断，仅用于展示。
+- 全部照片的图注、原文和已知署名见 `src/data/archivePhotos.js`（1–20 号为 JPG 路径，21–43 号为 WebP 路径）。详情页、灯箱、图片 `alt` 与素材台账共用这些记录，逐图标注来源。照片使用授权待核实，公开发布前需核对许可和署名。日常构建直接使用本地成品，无需访问来源网站。
+- 如需重新压缩照片，保留本地 `temp/real-photos/raw/` 下对应的原图，运行 `node scripts/photo-review/import.mjs`。1–20 号原图与改版前旧图的备份在 `temp/heritage-backup-before-photos-1-20/`，仅用于本地对照。
 - 4 条丝路古道坐标（灵州道含主线、南线、北线三段）
 - 黄河宁夏段干流中心线取自 [OpenStreetMap 黄河关系](https://www.openstreetmap.org/relation/171843) 的主河道，按本项目宁夏边界取入境至出境的连续段。© OpenStreetMap contributors，[ODbL 1.0](https://www.openstreetmap.org/copyright)
 - 类别、地市、时期、等级等字典数据
@@ -224,6 +228,56 @@ npm run test:all
 其中三维地形卫星纹理 `src/assets/textures/nx_sat.webp` 取自 EOX Sentinel-2 cloudless 2016（`s2cloudless_3857` 图层，Web Mercator / EPSG:3857，z=9），[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，署名：EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016), CC BY 4.0。本站已裁切、重采样并按轮廓遮罩，三维大屏与首页示意图内均展示上述署名。
 
 行政边界与区县点位比对底稿采用 OpenStreetMap 数据，许可为 [ODbL 1.0](https://www.openstreetmap.org/copyright)，须署名 “© OpenStreetMap contributors”。数据层 `src/data/geographicEvidence.js` 中该来源标记为 `reuse: 'odbl-1.0'`。
+
+### 固原传统民居三维营造
+
+从 `/archive/35#house` 进入体验。点击「开始营造」后，上拖模型上的红色箭头或点按下一步，依次完成选址、动土、打胡墼、砌墙、立木、铺瓦与抹泥。碱砖与胡墼错缝垒起，檐柱落在柱础上，横梁、檩木、椽子与瓦片随后逐件就位。七道工序可以单独选择，也能连续播放。完成主房后可揭瓦看木架、剖看东山墙或展开三合院。
+
+在三合院点击「走进村落」，或直接打开 `/viewer/house/index.html?view=village`。镜头拉远后，中央保留刚建好的三合院，另外十四户分布在村道两侧。点选院落拉近观察，点击「返回全村」复位。「雪晴」「暮色」「飘雪」可以在同一视角切换。无 WebGL 2 时也能查看三种天气的静态全景。
+
+拖动旋转，滚轮或双指缩放，按住 Shift 拖动平移。聚焦画布后可用方向键旋转、加减键缩放、Home 复位、数字键 1 至 7 选工序、回车推进。「动效」默认遵循系统设置，可以手动开启。再次点选同一道施工工序会重播该步。设备不能使用 WebGL 2 时，自动切换到同一模型渲染的分步图。
+
+营造工序、双坡顶主房、单坡顶偏房及墙体用料参考[中国非遗网的项目介绍](https://www.ihchina.cn/project_details/23607.html)。墙脚取四层碱砖。尺寸、门窗、梁架细节与院内陈设均为教学示意，未经实地测绘。
+
+村落远山取自 [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) 的[固原附近 Terrarium 瓦片](https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/6514/3213.png)（SRTM 数据由美国地质调查局提供）。高程瓦片保存在 `textures/terrarium-13-6514-3213.png`。近景台地、梯田、道路、十五户院落布局和冬季光照由程序生成，仅用于说明院落与村落的空间关系。
+
+- `prototypes/guyuan-house/` 保存 Three.js 参数化模型、交互和渲染脚本。开发和构建前，`scripts/sync-viewer.mjs` 会生成 `public/viewer/house/` 供档案按需加载。
+- `outputs/guyuan-house/index.html` 可离线打开。`guyuan-house.glb` 是带贴图的单户三合院，`guyuan-house.mp4` 是从选址到村落的无声演示。`village.png`、`dusk.png` 和 `snow.png` 分别为三种天气的预览图。
+- 运行 `node prototypes/guyuan-house/build.mjs` 重新打包离线页。修改模型后加 `--render` 重建 GLB 和预览图，加 `--film` 重建视频。渲染需要 Chrome 或 Edge，视频编码另需 FFmpeg。材质文件已随项目提供，可用 `textures.py` 和 NumPy、SciPy、Pillow 重新生成。
+
+### 固原砖雕与影壁安装
+
+点「隐藏标注」或按 L 可关闭注释框和引线。点「专注查看」或按 F 可将模型铺满展示区，按 Esc 返回。也可从 `/viewer/brick/index.html?view=yard&focus=1` 直接查看无标注的三合院。
+
+从 `/archive/5#brick` 打开《缠枝牡丹》。点「从头看制作」可看制坯烧砖、构图、打坯、起底、细刻和拼装。点「看砖雕上墙」可直接观察壁心对位、院门视角和三合院全景。拖动进度条可以回看。观众也能亲手雕刻中心砖、拖放另外八块，并把拼好的砖雕嵌入影壁。
+
+模型按[中国非遗网的固原砖雕资料](https://www.ihchina.cn/art/detail/id/14018.html)演示刻活。九砖纹样、木模、剖开的砖窑和院门内影壁均为教学设计。院落复用 `prototypes/guyuan-house/` 的民居模型和材质。
+
+开发和构建前会同步 `public/viewer/brick/`。离线网页、砖雕和院落两个 GLB、51 秒无声视频与对照图放在 `outputs/guyuan-brick/`。修改与验证方法见 [砖雕制作说明](prototypes/guyuan-brick/README.md)。
+
+### 盐池皮影戏三维制偶与操演
+
+在 `/archive/6#puppet` 打开制偶体验。点播放观看制作全过程，也可单独选「描样」「镂刻」「敷彩」，看扶皮的手和持笔、持刀的手逐片操作。默认描样 6 秒、镂刻 7 秒、敷彩 6 秒，连同自动缀合共 25 秒。工序内可拖动进度、变速或重演。选「亲手拼装」或「缀合」，把下方 15 片皮料逐件拖到对应轮廓，或先选皮片再点画布上的红圈。支持撤回、重拼和在画布上按回车逐片安装。
+
+操演时拖动两手或手签可屈伸双臂，拖动头部、身段和靴子可摆姿势。可选择招手、行步或亮相，再切换「幕影」调节灯距。拖动空白处可旋转，滚轮或双指可缩放，放大后拖动空白处可平移。画布获得焦点后可用方向键转动视角、加减键缩放、空格键播放或暂停。无 WebGL 2 时保留皮片投影与操演交互。
+
+「双人对打」播放 24 秒新编幕影，可暂停、拖动进度、开关伴奏或退场。点「原图」对照《宁夏非物质文化遗产名录》中的皮影戏偶插图（06a5）和西吉皮影合照右一（06a3）。未确认是盐池原件。两套模型按图提取并调整方向、色调。主影偶的侧脸与五官用 `prototypes/yanchi-puppet/profile.svg` 补绘，导出时合入头茬再提取轮廓。关节与遮挡处为教学补配，第二件的四肢和兵器借用第一件的形制。伴奏为 Sound 生成的原创器乐。
+
+运行时用 Three.js 加载 GLB，第二套影偶与伴奏在开始对打时载入。`npm run sync:viewer` 同步到 `public/viewer/puppet/`。离线单页、两套 GLB、预览图和带伴奏的 `puppet-demo.mp4` 位于 `outputs/yanchi-puppet/`。
+
+需要改动影偶时，依次执行 `node prototypes/yanchi-puppet/export.mjs`、`node prototypes/yanchi-puppet/render.mjs`、`node prototypes/yanchi-puppet/bundle.mjs` 和 `node prototypes/yanchi-puppet/verify.mjs`。第一步需要 Python、NumPy、OpenCV 和 Shapely。预览图使用本机 Chromium 渲染，另加 `--film` 可通过 FFmpeg 导出视频。日常网站构建使用已导出的模型和封面。
+
+### 彭阳窑洞三维开挖
+
+从 `/archive/14#cave` 打开靠崖式窑洞。在成品画面长按「按住开挖」便会从窑口向里挖。按住时往右拖加快施工，往左拖逐步还原，松手停在当前位置。也可长按下方的选址、整崖、开挖、砌券或布院，从该环节开始操作。轻点节点查看该步成果，拖动时间轴回看任意进度。主按钮获得焦点时，左右键可小步回退和前进。
+
+默认从秋日黄土塬上的小路看向院落。拖动旋转，滚轮或双指缩放，按住 Shift 拖动平移。切换至「窑脸」后放大可看正贴的福字，点击木门开合门扇。纵剖和透视时，邻近土坡与柴篱自动隐藏。排水视角的箭头指示墙后浅沟的分流方向，只在该视角显示。聚焦画布后用方向键环视，加减键缩放，空格播放或暂停。设备无法使用 WebGL 2 时，自动切换为带场景的分步图。
+
+五道工序沿用本站彭阳窑洞营造技艺档案，项目身份见[彭阳县政府公布的第二批县级名录](https://www.pengyang.gov.cn/xxgk_13872/zc/wjfb/xzfwj/202307/t20230704_4165950.html)。炕灶相连、对面摆桌、窑掌储粮的室内布局参考[央广网刊载的陇东窑洞记述](https://www.cnr.cn/gsfw/gsxw/jzgc/201401/t20140121_514706752.shtml)。洞室比例、崖畔土墙与浅沟、院树及起居陈设均为教学示意，未经实地测绘。
+
+- `prototypes/pengyang-cave/` 保存 Three.js 模型、交互和材质。开发与生产构建前，通过 `scripts/sync-viewer.mjs` 同步到 `public/viewer/cave/`，仅在靠近档案中的三维区域时载入。
+- `outputs/pengyang-cave/` 包含单文件离线页 `index.html`、带贴图的窑洞本体 `pengyang-cave.glb`、无声演示 `pengyang-cave.mp4`、门贴特写 `door.png` 和静态回退图集 `plates/`。网页中的远山、梯田和天空由 `landscape.js` 在本地生成，地形未经测绘。
+- `node prototypes/pengyang-cave/build.mjs` 重新打包离线页。加 `--render` 用 Chrome 或 Edge 生成预览图、分步图和 GLB，加 `--film` 用浏览器和 FFmpeg 生成视频。运行 `npm run sync:viewer` 可将更新同步到本地档案。
 
 ### 三维场景模型
 
@@ -257,7 +311,7 @@ npm run test:all
 - 项目概况选项卡完整实现 WAI-ARIA Tabs 模式（`tablist` / `tab` / `tabpanel`、`aria-selected`、`aria-controls`、roving tabindex、方向键与 Home / End）
 - 三维大屏的三个 ECharts 图表提供 `sr-only` 文本摘要，左右面板带可访问名称，移动抽屉支持 Esc 关闭与焦点返回
 - 全站按钮显式声明 `type="button"`；页脚三组导航标题使用 `h3`，正文标题大纲不再被页脚追加同级标题
-- 系统「减少动态效果」偏好同时作用于 CSS 过渡与 WebGL 装饰动画，运行时切换即时生效
+- 系统「减少动态效果」偏好适用于相机飞行、图表入场和页面过渡。大屏光效由地图上方的播放按钮单独控制
 - 章节锚点偏移与吸顶导航高度一致（桌面 132px、≤768px 124px），跳转后章节小标题不被遮挡
 
 ## 部署
@@ -296,7 +350,7 @@ Chrome / Edge（推荐）、Firefox、Safari。页面适配桌面与移动端，
 - 三维查看器 [SuperSplat Viewer](https://github.com/playcanvas/supersplat-viewer) 与转换工具 [splat-transform](https://github.com/playcanvas/splat-transform) © PlayCanvas · [MIT](https://opensource.org/licenses/MIT)
 - 器物三维预览模型 [Poly Haven](https://polyhaven.com/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)（公共领域）
 - 三维实景场景由作者本人采集，可公开发布
-- 非遗工艺示意图（详情页「技艺特色」区块的等距插图）使用 [anatomy](https://github.com/wheresryan22/anatomy) © Ryan · [MIT](https://opensource.org/licenses/MIT)，仅取用其等距绘图 kit（`kit/iso-kit.mjs`、`kit/lathe.mjs`、`kit/iso.css`）离线生成；示意图中的结构与数量依据公开报道，由本项目自行绘制
+- 中卫羊皮筏子三维装配演示使用 [Three.js](https://github.com/mrdoob/three.js) · [MIT](https://opensource.org/licenses/MIT)。档案页 `/archive/3#raft` 展示四步装配、结构拆解和入河漂流。运行 `npm run sync:viewer` 会将 `prototypes/zhongwei-raft` 中的模型和 `outputs/zhongwei-raft/plates` 中的备用图像、视频同步至 `public/viewer/raft`，开发和构建前自动执行。
 
 ### 底图与数据许可
 

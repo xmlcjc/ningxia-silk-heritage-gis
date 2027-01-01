@@ -1,6 +1,6 @@
 import { shallowRef } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
-import { heritageData } from '../data/heritageData'
+import { archiveData, regionLabel } from '../data/archiveData'
 
 // 站点常量：标题后缀、规范域名、社交分享默认图（均为线上真实信息，取自 README 部署地址）
 const SITE_NAME = '宁夏丝路非遗地理志'
@@ -43,7 +43,16 @@ const routes = [
     component: () => import('../pages/Archive.vue'),
     meta: {
       title: `数字档案 · ${SITE_NAME}`,
-      description: '全面收录宁夏丝路沿线非物质文化遗产项目，提供分类检索、级别标识与项目详情查看。'
+      description: '收录宁夏国家级非遗项目和地方文化档案，提供分类检索、级别标识与项目详情查看。'
+    }
+  },
+  {
+    path: '/communication',
+    name: 'Communication',
+    component: () => import('../pages/Communication.vue'),
+    meta: {
+      title: `非遗向外传播影像志 · ${SITE_NAME}`,
+      description: '收录 43 条宁夏非遗项目在抖音、哔哩哔哩等平台的传播视频与数据，呈现非遗向外传播的具体状况。'
     }
   },
   {
@@ -109,7 +118,8 @@ const router = createRouter({
     if (savedPosition) {
       return savedPosition
     }
-    if (to.name === 'Archive' && from.name === 'Detail' && Number.isInteger(history.state?.focusCard)) {
+    if (to.name === 'Archive' && from.name === 'Detail' &&
+      (Number.isInteger(history.state?.focusCard) || typeof history.state?.focusCard === 'string')) {
       // 路由使用 out-in 转场，等待目标卡片实际挂载。
       const id = history.state.focusCard
       return new Promise(resolve => {
@@ -177,11 +187,11 @@ const applySeo = (to) => {
 
   // 详情页标题/描述取自真实项目数据（名称、类别、级别、地市、简介），不做臆造
   if (to.name === 'Detail') {
-    const item = heritageData.find(h => String(h.id) === String(to.params.id))
+    const item = archiveData.find(h => String(h.id) === String(to.params.id))
     if (item) {
       title = `${item.name} · 项目档案 · ${SITE_NAME}`
       const intro = (item.intro || '').trim()
-      description = `${item.name}｜${item.category} · ${item.level} · ${item.city}。${intro.slice(0, 90)}`
+      description = `${item.name}｜${item.category} · ${item.level} · ${regionLabel(item)}。${intro.slice(0, 90)}`
     }
   }
   if (!title) title = SITE_NAME
@@ -229,7 +239,7 @@ export function retryRoute() {
 
 // 懒加载分包期间给出轻量进度反馈（本地 Mock 下瞬时，弱网下可见）
 router.beforeEach((to) => {
-  if (to.name === 'Detail' && !heritageData.some(h => String(h.id) === to.params.id)) {
+  if (to.name === 'Detail' && !archiveData.some(h => String(h.id) === to.params.id)) {
     return { name: 'NotFound', params: { pathMatch: ['archive', to.params.id] }, query: to.query, hash: to.hash }
   }
   document.body.style.cursor = 'progress'

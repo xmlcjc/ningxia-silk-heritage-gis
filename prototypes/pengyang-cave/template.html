@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>彭阳窑洞 · 开挖一座黄土窑洞</title>
+<style>
+:root{--ink:#382f25;--line:#6941202b;--red:#9b3922;--light:#fffcf5;--margin:clamp(16px,4vw,78px);--song:"STSong","Songti SC","SimSun",serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;background:var(--light)}
+button,input{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+button{border:none;background:none;padding:0;transition:background .18s,color .18s}
+button:hover{color:var(--red)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}
+main{display:flex;height:100vh;height:100dvh;min-height:490px;flex-direction:column}
+#stage{position:relative;flex:1;isolation:isolate;min-height:0;overflow:hidden;background:linear-gradient(#7c9fb4,#c5b190 40%,#85603a)}
+#canvasArea{position:absolute;inset:0;display:grid;place-items:center}
+#canvasArea:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#1523236b,transparent 24%,transparent 76%,#24170691)}
+.fallback #canvasArea:before{content:"";position:absolute;inset:-24px;background:var(--land) center/cover;filter:blur(20px) brightness(.76)}
+canvas,#still{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#still{cursor:auto}
+header,.bar{position:absolute;left:var(--margin);right:var(--margin);display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:8px}
+header{top:clamp(15px,3.5vh,38px)}
+.heading{display:flex;gap:15px;align-items:center;color:#fffaf1;text-shadow:0 1px 5px #201707b0}
+.seal{width:39px;height:54px;color:#ffebbf;stroke-width:2;filter:drop-shadow(0 1px 3px #2e1f09b8)}
+.place{font-size:12px;color:#fff0ce;letter-spacing:.18em;font-weight:600}
+h1,h2{margin:0;font-family:var(--song);font-weight:bold;line-height:1.35;letter-spacing:.055em}
+h1{font-size:clamp(25px,2.45vw,43px)}
+.views,.tools{pointer-events:auto;display:flex;border:1px solid var(--line);background:#fffcf5ec;padding:4px;border-radius:7px;box-shadow:0 3px 12px #7a461009}
+.views button{padding:7px clamp(10px,1.19vw,22px);border-radius:4px;white-space:nowrap}
+.views button[aria-pressed=true]{color:white;background:#493829}
+.tools{position:absolute;right:var(--margin);top:51%;transform:translateY(-50%);flex-direction:column}
+.tools button{display:grid;width:37px;height:40px;place-items:center}
+.tools button:hover{background:#f1e6d7}
+.tools button+button{border-top:1px solid var(--line)}
+.bar{bottom:16px;font-size:12px;letter-spacing:.04em;color:#fff8e9;text-shadow:0 1px 4px #271d10}
+#hint{display:flex;align-items:center;gap:6px}
+#hint svg{width:17px}
+#action,#label{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);background:#fffaf1ee;box-shadow:0 3px 15px #45200012;border:1px solid var(--line);border-radius:30px;padding:8px 21px;color:var(--red);white-space:nowrap;font-weight:600}
+#action,nav button{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#action{font-variant-numeric:tabular-nums;min-width:260px;display:flex;gap:16px;justify-content:space-between;align-items:center;color:white;background:var(--red);border-color:#752816;box-shadow:0 3px 10px #74251023}
+#action:before,#action:after{font-size:12px;font-weight:400;color:#ffe3c1}
+#action:before{content:"← 还原"}#action:after{content:"继续 →"}
+#action.indoor{min-width:0}#action.indoor:before,#action.indoor:after{display:none}
+#action[data-direction=back]{background:#594630}
+#action[data-direction=back]:before,#action[data-direction=forward]:after{color:white;font-weight:bold}
+#action:hover{box-shadow:0 3px 13px #74251055}
+#label{bottom:12%;color:#fffcf5;text-align:left;border-radius:7px;background:#362719f5;white-space:normal;font-size:13px;line-height:1.8;font-weight:400;width:max-content;max-width:min(345px,88%);padding:10px 36px 10px 14px}
+#label strong{display:block;font-size:15px;color:#ffdc96}
+#label:after{content:"×";position:absolute;right:12px;top:4px;font-size:18px}
+#loading{color:#fffaf0;text-shadow:0 1px 4px #372711;letter-spacing:.06em}
+footer{display:grid;grid-template-columns:minmax(292px,1fr) minmax(465px,1.44fr);align-items:center;gap:4vw;padding:clamp(18px,3vh,42px) var(--margin);border-top:1px solid var(--line)}
+h2{font-size:23px;display:flex;align-items:center;gap:13px}
+#num{color:var(--red);font:italic 19px Georgia,serif}
+#desc{margin:7px 0 0;line-height:1.8;color:#655849;min-height:3.6em;max-width:460px}
+.playback{display:flex;align-items:center;gap:clamp(8px,1.24vw,24px)}
+#play,.skip{display:grid;place-items:center;flex:none;border-radius:50%}
+#play{width:48px;height:48px;background:var(--red);color:white}
+#play:hover{background:#782d1b}
+#play svg{width:17px;height:17px;fill:currentColor}
+.skip{width:28px;height:40px}
+.timeline{flex:1;min-width:0;position:relative}
+#range{display:block;appearance:none;width:calc(80% + 14px);margin:0 auto;height:26px;background:transparent;position:relative;z-index:1;touch-action:none}
+#range::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(to right,var(--red) var(--progress),#dccfbe var(--progress))}
+#range::-moz-range-track{height:3px;background:linear-gradient(to right,var(--red) var(--progress),#dccfbe var(--progress))}
+#range::-webkit-slider-thumb{appearance:none;background:var(--red);border:2px solid var(--light);box-shadow:0 0 0 1px var(--red);width:14px;height:14px;border-radius:50%;margin-top:-5.5px}
+#range::-moz-range-thumb{background:var(--red);border:2px solid var(--light);width:12px;height:12px;border-radius:50%}
+nav{display:grid;grid-template-columns:repeat(5,1fr)}
+nav button{position:relative;text-align:center;white-space:nowrap;color:#786c5e;padding:4px 0 3px;z-index:2}
+nav button[aria-current=step]{color:var(--red);font-weight:bold}
+.dots{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);pointer-events:none;z-index:1}
+.dots i{width:8px;height:8px;border-radius:50%;background:#cfbda4;margin:9px auto 0}
+.dots i.done{background:var(--red)}
+.embed .heading,.embed .credit{display:none}
+.embed header{top:10px;justify-content:center}
+.embed .bar{bottom:11px}
+.embed #action{bottom:7px}
+@media(max-width:970px){.credit{display:none}.views button{padding-inline:9px}}
+@media(max-width:900px){
+footer{grid-template-columns:1fr;gap:12px;padding:15px var(--margin) 18px}
+h2{font-size:20px}
+#desc{max-width:none;font-size:13px;min-height:3.3em;line-height:1.65;margin-top:4px}
+.views button{padding:6px 12px}
+#play{width:42px;height:42px}
+.credit{display:none}
+}
+@media(max-width:670px){
+main{min-height:445px}
+header{top:15px;flex-direction:column;gap:13px}
+.heading{gap:10px;align-self:flex-start}
+.seal{height:42px;width:31px}
+.place{font-size:10px}
+h1{font-size:23px}
+.views{padding:3px}
+.views button{font-size:13px;padding:5px clamp(7px,2.55vw,15px)}
+.tools{transform:none;flex-direction:row;top:auto;bottom:11px;right:var(--margin);padding:2px}
+.tools button{width:32px;height:31px}
+.tools button+button{border:0;border-left:1px solid var(--line)}
+#action,.embed #action{font-size:12px;bottom:11px;left:var(--margin);transform:none;padding:8px 9px;min-width:0;gap:7px}
+#action:before,#action:after{font-size:10px}
+.bar{display:none}
+.fallback .bar{display:none}
+.fallback #action,.embed.fallback #action{left:50%;transform:translateX(-50%)}
+footer{padding:13px 12px 15px;gap:9px}
+h2{font-size:18px;gap:10px}
+#num{font-size:16px}
+nav button{font-size:12px}
+#play{width:34px;height:34px}
+#play svg,.tools svg{width:16px;height:16px}
+.skip{width:19px}
+.playback{gap:3px}
+}
+@media(max-width:370px){nav button{font-size:11px}footer{padding-inline:7px}.views button{padding-inline:6px}#desc{font-size:12px}.playback{gap:1px}.skip{width:16px}#action,.embed #action{gap:4px;padding-inline:7px}}
+/* The archive's margins can leave less than 300px inside a phone iframe. */
+@media(max-width:319px){
+  .tools{right:6px}
+  #action,.embed #action{left:6px;padding:6px 4px;gap:2px}
+  #action:not(.indoor){width:calc(100% - 122px)}
+  #action:before,#action:after{white-space:pre;line-height:1.1;text-align:center}
+  #action:before{content:"←\A还原"}#action:after{content:"→\A继续"}
+}
+@media(max-height:570px) and (min-width:671px){
+footer{padding-block:10px;gap:8px}#desc{font-size:12px;min-height:auto}h2{font-size:18px}
+.tools button{width:31px;height:33px}.tools{right:15px}
+h1{font-size:20px}.place,.seal,.credit{display:none}
+}
+@media(max-height:470px) and (orientation:landscape){
+main{min-height:350px}header,.embed header{top:5px;justify-content:center}
+.heading,.bar{display:none}.views{padding:2px}.views button{padding:3px 10px;font-size:12px}
+footer{display:grid;grid-template-columns:1fr 1.4fr;padding:7px 11px}
+#play{width:31px;height:31px}.playback{gap:1px}nav button{font-size:11px}
+#desc{font-size:11px}.tools{bottom:5px}
+#action,.embed #action{font-size:11px;bottom:4px;padding:4px 10px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<section id="stage" aria-label="靠崖式窑洞三维模型">
+  <div id="canvasArea"><span id="loading" role="status">正在加载黄土窑洞…</span></div>
+  <header>
+    <div class="heading">
+      <svg class="seal" viewBox="0 0 40 54" aria-hidden="true"><rect x="2" y="2" width="36" height="50" rx="3"/><path d="M7 32V21a13 13 0 0 1 26 0v11M7 21h26M12 15h16M16 10v10m8-10v10M7 28h8m10 0h8M15 38V21m10 17V21M6 39h28M7 45h26"/></svg>
+      <div><div class="place">宁夏 · 彭阳 &nbsp; / &nbsp; 传统技艺</div><h1>彭阳窑洞</h1></div>
+    </div>
+    <div class="views" role="group" aria-label="观察视角">
+      <button data-view="outside">全貌</button><button data-view="front">窑脸</button>
+      <button data-view="section">纵剖</button><button data-view="drainage">排水</button><button data-view="glass">透视</button><button data-view="inside">室内</button>
+    </div>
+  </header>
+  <div class="tools" role="group" aria-label="模型操作">
+    <button id="plus" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+    <button id="minus" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button id="home" aria-label="复位视角" title="复位视角"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg></button>
+  </div>
+  <div class="bar"><span id="hint">拖动旋转 · 滚轮缩放 · 点击看构件</span><span class="credit">靠崖式 · 营造示意，未经测绘</span></div>
+  <button id="action" hidden></button>
+  <button id="label" hidden title="关闭说明"><strong></strong><span></span></button>
+</section>
+<footer>
+  <div aria-live="polite" aria-atomic="true">
+    <h2><span id="num"></span><span id="title"></span></h2>
+    <p id="desc"></p>
+  </div>
+  <div class="playback">
+    <button id="play" title="播放营造过程" aria-label="播放营造过程"><svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z"/></svg></button>
+    <button class="skip" id="prev" aria-label="上一步" title="上一步"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <div class="timeline">
+      <input type="range" id="range" min="0" max="4" step="0.01" value="4" aria-label="营造进度">
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <nav aria-label="五道营造工序">
+        <button>选址</button><button>整崖</button><button>开挖</button><button>砌券</button><button>布院</button>
+      </nav>
+    </div>
+    <button class="skip" id="next" aria-label="下一步" title="下一步"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+</footer>
+</main>
+<!--VIEWER-->
+</body>
+</html>

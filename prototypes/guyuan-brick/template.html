@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>固原砖雕 · 缠枝牡丹 | 宁夏非遗</title>
+<style>
+:root{--paper:#f9f6ef;--ink:#372d24;--quiet:#705f50;--line:#60422830;--red:#9e3d26;--pad:clamp(22px,4.2vw,84px)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif}
+button,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;white-space:nowrap;padding:8px 13px;border-radius:5px;transition:background .18s,color .18s}
+button:hover{color:var(--red);background:#ad774014}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid #9e3d26;outline-offset:3px}
+button[aria-pressed=true]{background:#49392c;color:white}
+svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;width:19px;height:19px;flex-shrink:0}
+[hidden]{display:none!important}
+main{height:100vh;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{display:flex;flex-direction:column;isolation:isolate;position:relative;background:radial-gradient(ellipse at 48% 45%,#fffef9 0,#f5efe4 64%,#e7dac7 135%);overflow:hidden}
+#stage:before{content:'';position:absolute;inset:0;opacity:.045;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 155 155' width='155' height='155' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.83' numOctaves='3' type='fractalNoise'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0H155V155H0z'/%3E%3C/svg%3E")}
+header,.meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-inline:var(--pad);position:relative}
+header{margin-top:clamp(16px,3.3vh,40px);position:static}
+.title{display:flex;align-items:center;gap:15px}
+.title svg{color:var(--red);width:40px;height:52px;stroke-width:2.35}
+.kicker{color:var(--red);letter-spacing:.2em;font-size:12px;font-weight:600}
+h1,h2{margin:0;font-family:"STSong","Songti SC",SimSun,serif;line-height:1.3;letter-spacing:.09em}
+h1{font-size:clamp(26px,2.35vw,40px)}
+#angles,#angles>div,.tools,#mode,.tour{display:flex;align-items:center;gap:4px}
+#angles,.tools{padding:4px;background:#fffdf7cf;border:1px solid var(--line);border-radius:8px;box-shadow:0 2px 6px #47331608}
+#angles button{padding:6px 16px}
+#angles #yard{color:var(--red);font-weight:600}
+#split{border-left:1px solid var(--line)}
+#mode{gap:10px}
+#mode button{border:1px solid #9e3d2670;color:var(--red);padding:9px 16px;font-weight:600}
+#mode button.primary,.primary{background:var(--red);color:#fffaf3}
+#mode .primary:hover,.primary:hover{background:#84301c;color:white}
+#field{flex:1;position:relative;margin:0 5%;min-height:0}
+#field canvas,#guide{inset:0;position:absolute;width:100%;height:100%;touch-action:none}
+#field canvas{cursor:grab;outline-offset:-3px}
+#field canvas:active{cursor:grabbing}
+.carving #field canvas{cursor:crosshair}
+.tools{position:absolute;z-index:2;flex-direction:column;right:var(--pad);top:50%;transform:translateY(-45%);gap:0}
+.tools button{padding:10px;width:40px;height:42px}
+.tools button+button{border-top:1px solid var(--line)}
+.meta{padding:6px 0 12px;color:var(--quiet);font-size:13px;letter-spacing:.045em}
+.meta span{display:flex;align-items:center;gap:7px}
+.tour{gap:8px}
+.tour button{color:var(--red);border:1px solid #9e3d264a;padding:6px 13px;background:#fffaf3bf;font-weight:600}
+.tour button:hover{background:#fffdf8}
+.tour svg{width:16px;height:16px}
+#field #labels{pointer-events:none}
+#toggleLabels[aria-expanded=false]{background:#49392c;color:#fffaf3;border-color:#49392c}
+#toggleLabels[aria-expanded=true] .slash{display:none}
+#leaveFocus{display:none}
+main.focused{grid-template-rows:1fr}
+.focused header,.focused .meta,.focused footer,.focused #labels,.focused #tip{display:none}
+.focused #field{margin:0}
+.focused #leaveFocus{display:inline-flex;position:absolute;right:14px;top:14px;z-index:3;background:#fffdf5e8;border:1px solid var(--line);font-size:13px;box-shadow:0 1px 5px #39220c18}
+#tip{position:absolute;bottom:15px;max-width:min(88%,420px);left:50%;transform:translateX(-50%);background:#382f26f2;color:#fffcf7;box-shadow:0 4px 15px #371a1222;border-radius:5px;padding:11px 17px;pointer-events:none}
+#tip b{color:#ffdda1;margin-right:7px}
+#notice{position:absolute;top:47%;left:50%;transform:translate(-50%,-50%);color:var(--quiet);white-space:nowrap}
+footer{position:relative;display:grid;grid-template-columns:minmax(270px,.85fr) minmax(520px,1.45fr);align-items:center;border-top:1px solid var(--line);padding:clamp(18px,3.1vh,38px) var(--pad);gap:clamp(26px,5vw,112px);background:#fcfaf5}
+h2{display:flex;align-items:center;gap:16px;font-size:24px}
+#counter{font:italic 19px Georgia,serif;letter-spacing:.04em;color:var(--red)}
+#note{color:#67594a;line-height:1.85;max-width:490px;min-height:3.7em;margin:8px 0 0;text-wrap:pretty}
+.controls{display:flex;align-items:center;gap:clamp(14px,2.1vw,38px)}
+#transport{display:flex;align-items:center;gap:3px}
+#transport button{padding:6px}
+#play{width:49px;height:49px;border-radius:50%;background:var(--red);color:white;box-shadow:0 3px 9px #81240f20}
+#play:hover{background:#84301c}
+#play svg{width:22px;height:22px;fill:currentColor}
+#timeline{flex:1;position:relative}
+#seek{display:block;appearance:none;width:calc(100% - 30px);margin:0 auto 9px;height:3px;border-radius:5px;background:linear-gradient(to right,var(--red) var(--pos,100%),#dfd5c4 0);outline-offset:6px}
+#seek::-webkit-slider-thumb{appearance:none;width:13px;height:13px;background:#fcfaf5;border:3px solid var(--red);box-shadow:0 1px 3px #6d230f30;border-radius:50%}
+nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px}
+nav button{flex-direction:column;padding:5px 1px 3px;gap:2px;font-weight:500}
+nav button span{font:italic 16px Georgia,serif;color:#8e7c69}
+nav button[aria-current=step],nav button[aria-current=step] span{color:var(--red);font-weight:bold}
+#manual{display:flex;align-items:center;gap:18px}
+#bar{flex:1;min-width:90px}
+#bar output{display:block;margin-bottom:7px;font-size:16px;font-weight:600;color:var(--red)}
+progress{display:block;appearance:none;width:100%;height:6px;border:none;accent-color:var(--red)}
+progress::-webkit-progress-bar{background:#e7e0d4;border-radius:4px}
+progress::-webkit-progress-value{background:var(--red);border-radius:4px;transition:width .1s}
+#manual button{border:1px solid var(--line);padding:10px 16px}
+#again{color:var(--quiet)}
+#manual .primary{min-width:104px}
+#guide{pointer-events:none}
+#seek{height:18px;margin-bottom:2px;background-size:100% 3px;background-repeat:no-repeat;background-position:center}
+@media(max-width:1000px){
+:root{--pad:24px}
+.title{gap:9px}
+.title svg{width:33px;height:46px}
+#mode button{padding:8px 11px}
+#angles button{padding-inline:11px}
+#mode{gap:6px}
+footer{grid-template-columns:minmax(220px,.8fr) minmax(416px,1.32fr);gap:18px}
+#transport{gap:0}
+#transport button{padding:4px}
+#play{height:42px;width:42px}
+.controls{gap:10px}
+#manual{gap:10px}
+#manual button{padding:10px 12px}
+#note{font-size:13px;min-height:5.55em}
+}
+@media(max-width:800px){
+:root{--pad:18px}
+header{display:grid;grid-template-columns:1fr auto auto;row-gap:8px;margin-top:13px}
+#angles{order:3;grid-column:1/3;justify-self:start;align-self:flex-start}
+#angles button{padding:4px 11px}
+#field{margin:0 2%}
+.tools{position:static;flex-direction:row;transform:none;justify-self:end;order:4}
+#mode{grid-column:2/-1;justify-self:end}
+.tools button{width:33px;height:29px;padding:6px}
+.tools button+button{border-left:1px solid var(--line);border-top:0}
+footer{display:flex;align-items:stretch;flex-direction:column;padding-block:18px;gap:17px}
+#note{max-width:none;margin-top:5px;min-height:3.6em;line-height:1.8}
+.meta{font-size:12px;padding-bottom:12px;letter-spacing:0}
+.meta{justify-content:center}
+.meta #hint:not(.manual-hint){display:none}
+h2{font-size:21px}
+#counter{font-size:17px}
+#manual{min-height:60px}
+#tip{width:max-content;font-size:13px}
+}
+@media(max-width:575px){
+:root{--pad:15px}
+.tour{gap:5px}
+.tour button{padding-inline:9px}
+.tour svg{display:none}
+#mode button{font-size:13px;padding:8px 10px}
+#mode svg{display:none}
+h1{font-size:23px}
+.title svg{width:29px;height:41px}
+.kicker{font-size:10px}
+header{gap:11px 2px}
+#angles,#angles>div{font-size:13px;padding:2px;gap:1px}
+#angles>div{padding:0}
+#angles svg{width:15px}
+#angles button{padding:5px 9px;gap:3px}
+.tools{top:77px;padding:3px}
+.tools button{width:30px;height:29px}
+.tools svg{width:16px}
+.meta{justify-content:center}
+#mode{gap:6px}
+#play{width:38px;height:38px}
+#prev,#next{display:none}
+nav button{padding:5px 0;font-size:13px}
+nav button span{font-size:14px}
+nav{gap:1px}
+#seek{width:calc(100% - 15px)}
+#manual{gap:6px}
+#manual button{font-size:13px;padding:9px 8px}
+#manual .primary{min-width:86px}
+#bar output{font-size:14px}
+#bar{min-width:70px}
+#note{min-height:5.35em}
+#angles button{padding-inline:clamp(5px,1.6vw,9px)}
+}
+@media(max-width:370px){
+#mode button{padding:7px}
+#angles button{padding-inline:4px}
+#split svg{display:none}
+nav button{font-size:12px}
+.tools button{width:27px}
+.controls{gap:6px}
+}
+@media(max-width:420px){
+:root{--pad:10px}
+.title{gap:5px}
+.title svg{width:23px}
+h1{font-size:20px}
+.tools button{width:25px}
+#angles button{padding:5px 4px;font-size:12px}
+#angles svg{display:none}
+.tour button{padding:6px 5px}
+.tour{gap:4px}
+#manual button{padding:8px 5px}
+#manual .primary{min-width:70px}
+#manual{gap:4px}
+#bar output{font-size:12px}
+}
+@media(max-width:355px){
+#angles button{padding-inline:3px}
+.title svg,#plus,#minus{display:none}
+#mode button{font-size:12px;padding:6px}
+nav button{font-size:12px}
+#play{width:34px;height:34px}
+.tools button{width:30px}
+.tour button{font-size:12px;padding-inline:5px}
+}
+@media(max-width:319px){
+.tour{display:grid;grid-template-columns:1fr 1fr;width:100%}
+}
+@media(max-height:680px){
+header{margin-top:9px;row-gap:6px}
+footer{padding-block:10px;row-gap:5px}
+#note{font-size:12px;line-height:1.55;min-height:3.1em;margin-top:3px}
+.meta{padding:3px 0 7px}
+.tour button{padding-block:4px}
+h1,h2{font-size:20px}
+#counter{font-size:16px}
+.title svg{height:39px}
+#manual{min-height:46px}
+}
+@media(max-height:680px) and (max-width:420px){
+#note{min-height:4.65em}
+.title svg,.kicker{display:none}
+#mode button{padding-block:5px}
+}
+@media(max-height:460px) and (min-width:555px){
+header{display:flex;justify-content:space-between;margin-top:5px}
+.title svg,.kicker,#mode svg,#prev,#next,.meta #hint{display:none}
+#angles{order:initial}
+#angles button,#mode button{font-size:12px;padding:4px 6px}
+.tools{position:absolute;right:var(--pad);top:46%;flex-direction:column;transform:translateY(-50%)}
+.tools button{width:27px;height:27px}
+footer{display:grid;grid-template-columns:1fr 1.65fr;gap:10px;padding-block:7px}
+h1,h2{font-size:17px}
+#counter{font-size:13px}
+nav button{font-size:12px}
+#note{font-size:11px;line-height:1.45}
+#manual button{font-size:12px;padding:5px}
+}
+@media(prefers-reduced-motion:reduce){
+*{transition:none!important}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="stage" aria-label="固原砖雕三维工坊">
+<header>
+<div class="title">
+<svg viewBox="0 0 40 54" aria-hidden="true"><path d="M3 3L36 2L37 51L4 52Z M8 8H32V22H8ZM8 15H32M20 8V15M14 15V22M26 15V22M8 28H32V46H8Z M13 33H27V41H19V37H23 M13 33V41"/></svg>
+<div><div class="kicker">缠枝牡丹 · 刻活示意</div><h1>固原砖雕</h1></div>
+</div>
+<div id="angles" role="group" aria-label="观察视角">
+<div id="surface"><button data-view="hero" aria-pressed="true">全貌</button><button data-view="front">正面</button><button data-view="side">侧面</button><button id="split" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>拆分</span></button><button id="yard" title="专注查看无标注的三合院全景">看全院</button></div>
+<div id="blank" hidden><button data-shot=".18">入模</button><button data-shot=".38">脱模</button><button data-shot=".637">烧制</button><button data-shot="1">打磨</button></div>
+<div id="site" hidden><button data-shot="6.397">对位</button><button data-shot="7">影壁</button><button data-shot="7.43">院门</button><button data-shot="8">全院</button></div>
+</div>
+<div id="mode">
+<button id="carve" class="primary"><svg viewBox="0 0 24 24"><path d="M4 15 16 3q2-2 4 0t0 4L8 19l-6 2zM13 6l5 5M4 15l4 4"/></svg>亲手雕刻</button>
+<button id="join"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>拼装九砖</button>
+<button id="exit" hidden>返回观赏</button>
+</div>
+<div class="tools" role="group" aria-label="操作模型">
+<button id="plus" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+<button id="minus" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+<button id="turn" aria-label="自动旋转" title="自动旋转" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 8c-9 9 22 12 16 0M9 12l4 4-4 4M12 4v5"/></svg></button>
+<button id="home" aria-label="视角复位" title="视角复位"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M3 4v6h6"/></svg></button>
+</div>
+</header>
+<button id="leaveFocus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6V3M15 3v6h6M21 15h-6v6M9 21v-6H3"/></svg>退出专注</button>
+<div id="field">
+<canvas id="guide" aria-hidden="true"></canvas>
+<canvas id="model" tabindex="0" aria-label="缠枝牡丹砖雕"></canvas>
+<canvas id="labels" aria-hidden="true"></canvas>
+<div id="notice" role="status">正在载入青砖…</div>
+<div id="tip" role="status" hidden><b></b><span></span></div>
+</div>
+<div class="meta"><span id="hint"></span>
+<div class="tour">
+<button id="toggleLabels" aria-expanded="true" aria-controls="labels tip" title="切换模型标注（L）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg><span>隐藏标注</span></button>
+<button id="focusMode" title="专注查看（F）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg>专注查看</button>
+<button id="make"><svg viewBox="0 0 24 24"><path d="M5 4v16M9 5l11 7-11 7z"/></svg>从头看制作</button>
+<button id="place">看砖雕上墙 →</button>
+</div></div>
+</section>
+<footer>
+<div aria-live="polite"><h2><span id="counter"></span><span id="name"></span></h2><p id="note"></p></div>
+<div class="controls">
+<div id="transport">
+<button id="prev" title="上一步" aria-label="上一步"><svg viewBox="0 0 24 24"><path d="M16 5l-7 7 7 7"/></svg></button>
+<button id="play" title="播放全过程" aria-label="播放全过程"><svg viewBox="0 0 24 24"><path d="M7 4L20 12 7 20Z"/></svg></button>
+<button id="next" title="下一步" aria-label="下一步"><svg viewBox="0 0 24 24"><path d="M8 5l7 7-7 7"/></svg></button>
+</div>
+<div id="timeline"><input id="seek" type="range" min="0" step=".01" value="0" aria-label="工序进度"><nav aria-label="从制砖到安装"></nav></div>
+</div>
+<div id="manual" hidden>
+<div id="bar"><output id="score"></output><progress value="0" max="1" aria-label="动手进度"></progress></div>
+<button id="undo">撤销</button><button id="again">重来</button><button id="advance" class="primary">完成本步</button>
+</div>
+</footer>
+</main>
+<script>/*SCRIPT*/</script>
+</body></html>

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>中卫羊皮筏子 · 交互模型</title>
+<style>
+:root{--red:#9f3b25;--ink:#332d23;--muted:#70675a;--line:#4a342627;--paper:#fcfaf5;--margin:clamp(18px,4.15vw,80px)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.55 "Microsoft YaHei","PingFang SC",sans-serif}
+button{appearance:none;color:inherit;background:none;border:0;font:inherit;cursor:pointer;padding:0;touch-action:manipulation;transition:background .2s,color .2s}
+button:hover{color:var(--red)}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+button:disabled{opacity:.5;cursor:default}
+svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
+main{position:relative;height:100dvh;min-height:540px;display:flex;flex-direction:column}
+#stage{position:relative;isolation:isolate;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 47% 38%,#fdfbf6 5%,#f5f0e6 65%,#e9e0d2 115%)}
+#stage:before{content:'';inset:0;position:absolute;pointer-events:none;opacity:.038;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='175' height='175'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.89' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' opacity='.8' d='M0 0H175V175H0z'/%3E%3C/svg%3E")}
+#stage canvas,#still,#film{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab;z-index:0}
+#film{cursor:pointer}
+#stage.filming .title,#stage.filming .tools,#stage.filming .hint,#stage.filming .caption{visibility:hidden}
+#stage.filming header{justify-content:flex-end}
+#stage.filming .views{display:none}
+#stage canvas:active{cursor:grabbing}
+header{display:flex;position:absolute;z-index:2;left:var(--margin);right:var(--margin);top:clamp(20px,4.2vh,46px);align-items:flex-start;justify-content:space-between;pointer-events:none}
+header .title{display:flex;align-items:center;gap:16px}
+.seal{width:38px;height:53px;color:var(--red);stroke-width:2.6}
+.kicker{font-size:12px;color:var(--red);letter-spacing:.20em;font-weight:600;margin-bottom:2px}
+h1,h2{margin:0;font-family:"Songti SC","STSong","SimSun",serif;line-height:1.25;font-weight:bold;letter-spacing:.07em}
+h1{font-size:clamp(26px,2.55vw,44px)}
+.toolbar{pointer-events:auto;display:flex;align-items:center;gap:10px}
+.views,.tools,#explode{display:flex;align-items:center;border:1px solid var(--line);border-radius:7px;padding:4px;background:#fdfbf5e3;box-shadow:0 3px 15px #4d310608}
+.views button{padding:6px 15px;border-radius:4px;font-size:14px}
+.views button[aria-pressed=true]{color:#fff;background:#493829}
+#explode{padding:10px 16px;gap:8px;font-size:14px;font-weight:600}
+#explode[aria-pressed=true]{color:white;background:var(--red)}
+.tools{position:absolute;z-index:3;right:var(--margin);top:51%;transform:translateY(-50%);flex-direction:column}
+.tools button{display:grid;place-items:center;width:38px;height:42px;border-radius:4px}
+.tools button:hover,.tools button[aria-pressed=true]{background:#eddfce;color:var(--red)}
+.tools button+button{border-top:1px solid #503a2216}
+.hint,.caption{position:absolute;bottom:20px;z-index:3;pointer-events:none;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:9px}
+.hint{left:var(--margin)}.caption{right:var(--margin);font-size:12px;letter-spacing:.08em}
+#label{position:absolute;z-index:4;background:#342b23eb;color:white;border-radius:5px;box-shadow:0 4px 14px #402e1421;padding:10px 16px;font-size:13px;text-align:left;max-width:min(300px,85%);pointer-events:none}
+#label b{color:#ffdda9;font-size:14px;display:block;margin-bottom:3px}
+#message{position:absolute;inset:47% auto auto 50%;transform:translate(-50%,-50%);color:#735036;pointer-events:none;white-space:nowrap}
+footer{display:grid;grid-template-columns:minmax(280px,.92fr) minmax(450px,1.35fr);gap:6vw;align-items:center;border-top:1px solid var(--line);padding:clamp(20px,3.4vh,42px) var(--margin)}
+h2{font-size:23px;display:flex;gap:14px;align-items:center}
+#num{font:italic 20px Georgia,serif;letter-spacing:.02em;color:var(--red)}
+#desc{margin:9px 0 0;color:#61584c;line-height:1.8;font-size:14px;max-width:460px}
+.steps{display:flex;align-items:center;gap:clamp(9px,1.3vw,22px)}
+#play{display:grid;flex:0 0 48px;height:48px;place-items:center;border-radius:50%;color:#fff;background:var(--red)}
+#play:hover{background:#732e20}
+#play svg{width:19px;height:19px;fill:currentColor}
+nav{flex:1;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{font-size:14px;position:relative;display:grid;justify-items:center;gap:10px;letter-spacing:.04em}
+nav button:before,nav button:after{content:'';position:absolute;top:13px;width:50%;height:1px;background:#cdc3b4;z-index:0}
+nav button:before{left:0}nav button:after{right:0}
+nav button:first-child:before,nav button:last-child:after{display:none}
+nav button.done:after,nav button.done:before,nav button[aria-current=step]:before{background:#bc825d}
+nav i{position:relative;z-index:1;font:15px/25px Georgia,serif;border-radius:50%;border:1px solid #c5bcad;background:var(--paper);width:27px;height:27px;color:#776a59}
+nav button.done i{border-color:#bf8462;color:var(--red)}
+nav [aria-current=step]{color:var(--red);font-weight:600}
+nav [aria-current=step] i{background:var(--red);color:white;box-shadow:0 0 0 4px #faf6ee,0 0 0 5px #b1553950;border-color:var(--red)}
+#launch{display:grid;justify-items:center;gap:10px;color:#275d5c;font-size:14px;letter-spacing:.04em;padding-left:clamp(10px,1.5vw,24px);border-left:1px solid var(--line);white-space:nowrap}
+#launch i{display:grid;place-items:center;border-radius:50%;height:27px;width:34px}
+#launch svg{width:25px;height:25px}
+#launch:hover,#launch[aria-pressed=true]{color:#174847;font-weight:600}
+#launch[aria-pressed=true] i{color:white;background:#2c6664;border-radius:8px}
+#replay{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:6px;font-size:13px;color:#214a46;background:#fffaf0eb;border-radius:20px;padding:7px 16px}
+#replay svg{width:16px;height:16px}
+.title,.hint,.caption{transition:color .4s,text-shadow .4s}
+#stage.wet .title{text-shadow:0 0 12px #fff9e8,0 1px 3px #fff5d8}
+#stage.wet .hint,#stage.wet .caption{color:#fff;text-shadow:0 1px 3px #291908,0 0 9px #2f2115}
+#stage.wet .seal{filter:drop-shadow(0 0 3px #fff4d8)}
+#stage.wet+footer #num{color:#275d5c;font:600 15px "Microsoft YaHei",sans-serif}
+@media(min-width:901px){#desc{min-height:3.6em}footer{grid-template-columns:minmax(286px,1fr) minmax(473px,1.42fr);gap:4vw}}
+[hidden]{display:none!important}
+@media(max-width:900px){
+footer{gap:22px;grid-template-columns:1fr;padding:18px var(--margin) 25px}
+#desc{max-width:none;margin-top:6px;min-height:3.6em}
+h2{font-size:21px}
+.views button{padding:6px 12px}
+}
+@media(max-width:670px){
+main{min-height:620px}
+header{top:20px}
+header .title{gap:9px}.seal{width:29px;height:43px}
+.kicker{font-size:10px}
+h1{font-size:23px}
+#explode{font-size:13px;padding:8px 10px;gap:5px}
+.views{position:absolute;left:0;top:61px;padding:2px}
+.views button{font-size:12px;padding:4px 13px}
+.tools{right:14px;top:auto;bottom:12px;transform:none;flex-direction:row;padding:2px}
+.tools button{height:31px;width:34px}.tools button+button{border-top:0;border-left:1px solid var(--line)}
+.hint{bottom:20px;font-size:11px;gap:5px}.hint svg{width:16px}.wide,.caption{display:none}
+footer{padding:16px 17px 22px;gap:18px}
+#desc{font-size:13px;line-height:1.65;min-height:43px}
+h2{font-size:19px}
+#num{font-size:17px}
+#play{height:38px;flex-basis:38px}
+.steps{gap:9px}nav button,#launch{font-size:12px;gap:6px}
+#replay{top:82px;bottom:auto;right:var(--margin);left:auto;transform:none;font-size:12px;padding:6px 10px}
+}
+@media(max-width:369px){
+footer{padding-inline:10px}.steps{gap:5px}#launch{padding-left:6px}nav button,#launch{letter-spacing:0;font-size:11px}
+.views button{padding-inline:9px}
+}
+@media(max-height:550px) and (orientation:landscape){
+main{min-height:470px}header{top:12px}.kicker,.hint,.caption{display:none}h1{font-size:20px}.seal{width:25px;height:35px}
+footer{grid-template-columns:1fr 1.35fr;gap:12px;padding:10px 18px}#desc{font-size:12px}h2{font-size:17px}nav button{font-size:12px}.tools{top:58%}
+}
+/* The archive supplies its own section title, navigation and fullscreen control. */
+.embedded{--paper:#fdfbf7;--ink:#3e2723;--muted:#735948;--red:#8b4513;--margin:clamp(12px,2.6vw,26px)}
+.embedded main{min-height:0}
+.embedded header{top:var(--margin)}
+.embedded header .title{display:none}
+.embedded .toolbar{width:100%;justify-content:space-between;gap:5px}
+.embedded .views{position:static;padding:3px}
+.embedded .views button{padding:5px clamp(8px,1.45vw,15px)}
+.embedded .views button[aria-pressed=true]{background:#654025}
+.embedded #explode{padding:8px 12px}
+.embedded .hint,.embedded .caption{bottom:15px}
+@media(min-height:441px) and (min-width:671px){
+  .embedded .hint,.embedded .caption{display:flex}
+  .embedded .tools{top:51%}
+}
+.embedded #stage canvas{touch-action:pan-y}
+.embedded #stage.filming .toolbar{justify-content:flex-end}
+.embedded .tools{padding:3px}
+.embedded .tools button{width:35px;height:37px}
+.embedded footer{padding:16px var(--margin) 18px;gap:14px;grid-template-columns:1fr}
+.embedded h2{font-size:19px}
+.embedded #num{font-size:17px}
+.embedded #desc{font-size:13px;line-height:1.65;margin:5px 0 0;max-width:none;min-height:3.3em}
+.embedded .steps{gap:14px}
+.embedded nav button,.embedded #launch{gap:6px}
+.embedded #play{flex-basis:104px;display:flex;gap:7px;align-items:center;justify-content:center;border-radius:24px;font-size:14px;height:42px}
+.embedded #play:after{content:attr(data-label)}
+.embedded #play svg{width:16px;height:16px}
+.embedded #replay{bottom:9px}
+@media(min-width:790px){
+  .embedded footer{grid-template-columns:minmax(245px,1fr) minmax(470px,1.53fr);gap:20px}
+  .embedded .steps{gap:10px}
+  .embedded #desc{min-height:4.95em}
+}
+@media(max-width:670px){
+  .embedded #explode{padding:6px 9px}
+  .embedded .views button{font-size:12px;padding:4px clamp(5px,1.8vw,12px)}
+  .embedded .tools{right:var(--margin);bottom:9px;padding:2px;top:auto}
+  .embedded .tools button{height:30px;width:32px}
+  .embedded .hint{font-size:11px;bottom:16px}
+  .embedded #replay{top:56px;bottom:auto;right:var(--margin)}
+  .embedded .steps{gap:7px}
+  .embedded #play{flex-basis:36px;height:36px}
+  .embedded #play:after{display:none}
+  .embedded footer{padding:13px 10px 15px;gap:12px}
+  .embedded h2{font-size:17px}
+  .embedded #desc{min-height:4.95em}
+  .embedded nav button,.embedded #launch{letter-spacing:0;white-space:nowrap;font-size:clamp(11px,3.4vw,13px)}
+  .embedded #launch{padding-left:6px}
+}
+@media(max-width:325px){
+  .embedded .steps{gap:3px}
+  .embedded footer{padding-inline:6px}
+  .embedded #play{flex-basis:32px;height:32px}
+  .embedded .views button{padding-inline:4px}
+  .embedded #explode svg,.embedded .hint svg{display:none}
+}
+@media(max-height:440px){
+  .embedded footer{display:block;padding:10px var(--margin)}
+  .embedded footer section,.embedded .caption,.embedded .hint{display:none}
+  .embedded header{top:8px}
+  .embedded .tools{top:auto;bottom:8px;transform:none;flex-direction:row}
+  .embedded .tools button{height:28px;width:32px}
+  .embedded #replay{left:var(--margin);top:auto;bottom:8px;right:auto;transform:none}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="stage" aria-label="羊皮筏子三维观察区">
+<div id="message" role="status">正在载入羊皮筏子…</div>
+<header>
+<div class="title">
+<svg class="seal" viewBox="0 0 40 56" aria-hidden="true"><path d="M4 2L36 3Q38 3 38 6L37 52L3 53L2 5Z"/><path d="M9 10V24M9 16H30M20 8V25M30 10V24M9 23H30M8 33Q13 27 20 33T32 33M8 40Q13 34 20 40T32 40M8 46Q13 40 20 46T32 46"/></svg>
+<div><div class="kicker">宁夏 · 沙坡头　黄河渡运</div><h1>中卫羊皮筏子</h1></div>
+</div>
+<div class="toolbar">
+<div class="views" aria-label="观察角度">
+<button aria-pressed="true">全貌</button><button aria-pressed="false">筏面</button><button aria-pressed="false">筏底</button><button aria-pressed="false">侧面</button>
+</div>
+<button id="explode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span>拆解查看</span></button>
+</div>
+</header>
+<div id="label" role="status" hidden></div>
+<div class="tools" aria-label="模型操作">
+<button id="plus" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg></button>
+<button id="minus" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></button>
+<button id="turn" aria-label="自动旋转" title="自动旋转" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 8C-1 11 1 17 12 17s14-7 4-10M12 4l-4 3 4 3M8 7h8"/></svg></button>
+<button id="reset" aria-label="复位" title="复位"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7m-1-13v6h6"/></svg></button>
+</div>
+<div class="hint"><svg viewBox="0 0 24 24"><path d="M9 11V4a2 2 0 0 1 4 0v8-3a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v5l-3 6H9l-6-8a2 2 0 0 1 3-2l3 3z"/></svg>拖动旋转 · 点选部件<span class="wide">· 滚轮缩放</span></div>
+<div class="caption">十四囊式　/　结构示意</div>
+<button id="replay" hidden><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7m-1-13v6h6"/></svg>重播全程</button>
+</section>
+<footer>
+<section aria-live="polite"><h2><span id="num">04 / 04</span><span id="title">绑扎成筏</span></h2><p id="desc"></p></section>
+<div class="steps"><button id="play" title="播放装配过程" aria-label="播放装配过程"><svg viewBox="0 0 24 24"><path d="M6 3L21 12 6 21Z"/></svg></button>
+<nav aria-label="装配过程">
+<button><i>1</i>皮囊充气</button><button><i>2</i>排布皮囊</button><button><i>3</i>搭设木架</button><button><i>4</i>绑扎成筏</button>
+</nav>
+<button id="launch" aria-pressed="false"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 17q2.5-3 5 0t5 0 5 0 5 0"/></svg></i><span>入河演示</span></button>
+</div>
+</footer>
+</main>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

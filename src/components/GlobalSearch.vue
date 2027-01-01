@@ -25,7 +25,7 @@
 
         <div class="search-body">
           <p v-if="!keyword.trim()" class="search-hint">
-            共收录 <strong>{{ heritageData.length }}</strong> 项非遗项目，输入关键词开始检索。
+            检索 <strong>{{ archiveData.length }}</strong> 条图文档案与 <strong>{{ heritageCatalogue.length }}</strong> 条名录记录。
           </p>
 
           <ul v-else-if="results.length" class="search-results" role="listbox" aria-label="搜索结果">
@@ -44,7 +44,7 @@
               >
                 <span class="result-main">
                   <span class="result-name">{{ item.name }}</span>
-                  <span class="result-meta">{{ item.category }} · {{ item.city }} · {{ item.level }}</span>
+                  <span class="result-meta">{{ item.category }} · {{ item.url ? item.region : regionLabel(item) }} · {{ item.level }}</span>
                 </span>
                 <span class="result-arrow" aria-hidden="true">→</span>
               </button>
@@ -53,8 +53,11 @@
 
           <p v-else class="search-empty">未找到与「{{ keyword.trim() }}」相关的非遗项目。</p>
 
-          <a href="/archive" class="search-all" @click.prevent="goToArchive">
-            {{ keyword.trim() ? '在数字档案中查看相关项目 →' : '前往数字档案浏览全部项目 →' }}
+          <a v-if="!keyword.trim() || archiveMatches.length" href="/archive" class="search-all" @click.prevent="goToArchive">
+            {{ keyword.trim() ? '在图文档案中查看相关项目 →' : '浏览图文档案 →' }}
+          </a>
+          <a v-if="catalogueMatches.length" href="/archive?view=catalogue" class="search-all" @click.prevent="goToCatalogue(keyword)">
+            查看名录索引（{{ catalogueMatches.length }} 条） →
           </a>
         </div>
       </div>
@@ -66,7 +69,8 @@
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
-import { heritageData } from '../data/heritageData'
+import { archiveData, regionLabel } from '../data/archiveData'
+import { heritageCatalogue } from '../data/heritageCatalogue'
 import { searchHeritage } from '../utils/heritageSearch'
 
 const emit = defineEmits(['close', 'open'])
@@ -79,9 +83,12 @@ const activeIndex = ref(0)
 const panelRef = ref(null)
 const inputRef = ref(null)
 
-const results = computed(() => keyword.value.trim()
-  ? searchHeritage(heritageData, keyword.value).slice(0, 8)
-  : [])
+const archiveMatches = computed(() => searchHeritage(archiveData, keyword.value))
+const catalogueMatches = computed(() => searchHeritage(heritageCatalogue, keyword.value))
+const results = computed(() => {
+  if (!keyword.value.trim()) return []
+  return (archiveMatches.value.length ? archiveMatches.value : catalogueMatches.value).slice(0, 8)
+})
 
 watch(keyword, () => {
   activeIndex.value = 0
@@ -101,8 +108,14 @@ const close = () => {
 }
 
 const goToDetail = (item) => {
+  if (item.url) return goToCatalogue(item.name)
   close()
   router.push(`/archive/${item.id}`)
+}
+
+const goToCatalogue = (term) => {
+  close()
+  router.push({ path: '/archive', query: { view: 'catalogue', q: term.trim() || undefined } })
 }
 
 // 携带当前关键词进入档案页，保留检索上下文
