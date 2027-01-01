@@ -204,9 +204,6 @@
               <SceneFrame class="poi-scene-frame" :src="pipSrc" title="三维场景预览" />
               <p class="poi-intro">{{ selected.evidence.sceneNote }}</p>
             </div>
-            <div v-else-if="selected.mediaWithheld && selected.evidence.sceneNote" class="poi-artifact poi-artifact-empty">
-              <span>此版本未附三维模型</span>
-            </div>
             <div v-else-if="selected.models?.length" class="poi-artifact poi-artifact-empty">
               <span>{{ selected.id === 20 ? '区域文化背景模型，非祭祀仪式实景' : '场景预览请查看完整档案' }}</span>
             </div>
@@ -2332,6 +2329,8 @@ function applyQuery(query, initial = false) {
   writeUrl(true)
 }
 
+onMounted(() => applyQuery(route.query, true))
+
 // 外部（地图等）改动全局状态时同步本地（来源是自己则跳过，避免循环）
 watch(() => [globalSelection.city, globalSelection.route], ([c, r]) => {
   if (globalSelection.source === 'screen') return
@@ -2348,11 +2347,7 @@ function writeUrl(replace = false) {
     syncMapQuery(router, route, { ...uiState, id: selected.value?.id }, replace)
   }
 }
-onMounted(() => {
-  // 先用继承的筛选替换当前地址，避免把初始化当成一次新选择写进历史。
-  applyQuery(route.query, true)
-  watch([uiState, selected], () => writeUrl(), { flush: 'post' })
-})
+watch([uiState, selected], () => writeUrl(), { flush: 'post' })
 watch(() => route.query, query => {
   if (route.name === 'Screen') applyQuery(query)
 })

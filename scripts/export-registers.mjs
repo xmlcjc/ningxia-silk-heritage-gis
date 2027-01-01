@@ -1,22 +1,18 @@
 // 仅生成本地核对底稿，输出目录不会被 Vite 发布。
-import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { heritageData } from '../src/data/heritageData.js'
-import { mediaRights } from '../src/data/archiveEvidence.js'
 import { artifactFor } from '../src/data/artifactModels.js'
-import { archiveMedia } from './media-policy.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const out = join(root, 'docs/acceptance')
 const pending = '待核实'
-const confirmation = '项目方在对话中确认自采及本站展示范围，文件版本见 scripts/archive-media.json'
 const records = []
 const assets = []
-const evidenceRequests = []
 const registered = new Set()
 
-function csv(filename, rows, options) {
+function csv(filename, rows) {
   const cell = value => {
     const text = String(value ?? pending)
     const safe = /^\s*[=+@-]/.test(text) ? "'" + text : text
@@ -25,28 +21,17 @@ function csv(filename, rows, options) {
   const keys = Object.keys(rows[0])
   const lines = [keys, ...rows.map(row => keys.map(key => row[key]))]
   const body = lines.map(row => row.map(cell).join(',')).join('\r\n')
-  writeFileSync(join(out, filename), '\uFEFF' + body + '\r\n', options)
+  writeFileSync(join(out, filename), '\uFEFF' + body + '\r\n')
   console.log(filename, rows.length)
 }
 
 function register(file, type, purpose, author, source, rights, item, status = '站内展示') {
   if (registered.has(file)) throw new Error('重复登记 ' + file)
   registered.add(file)
-  const entry = item && archiveMedia[file.slice('public'.length)]
-  if (item && !entry) throw new Error('未登记的档案素材 ' + file)
-  if (entry) {
-    evidenceRequests.push({
-      文件: file, 档案ID: item.id, 关联档案: item.name, 用途: purpose, SHA256: entry.sha256,
-      原始出处或采集记录: confirmation, 作者或采集者: mediaRights.source, 授权方: '', 凭据编号或本地路径: '',
-      公开展示范围: mediaRights.display, 再利用范围: mediaRights.reuse, 授权期限: '', 署名要求: '',
-      涉及人物的展示许可: '涉及人物时另行核实', 核对人: '', 核对日期: '',
-      备注: type === '3DGS' ? item.evidence.sceneNote : '人物身份及与技艺的关联需另行核实'
-    })
-  }
   assets.push({
     文件: file, 类型: type, 关联档案: item?.name ?? '无', 用途: purpose, 状态: status,
     作者或提供方: author, 来源或证据: source, 授权记录: rights,
-    字节: entry?.bytes ?? statSync(join(root, file)).size, SHA256: entry?.sha256 ?? ''
+    字节: statSync(join(root, file)).size
   })
 }
 
@@ -68,11 +53,12 @@ for (const item of heritageData) {
   const images = [[item.coverImage, '封面'], [item.thumbImage, '缩略图'],
     ...item.gallery.map((url, index) => [url, '图集 ' + (index + 1)])]
   for (const [url, use] of images) {
-    register('public' + url, '档案图片', use, mediaRights.source, confirmation, e.imageCredit, item)
+    register('public' + url, '档案图片', use, pending, pending, e.imageCredit, item)
   }
   for (const model of item.models ?? []) {
-    const use = model.label + (model.kind === 'artifact' ? ' · 区域文化背景' : ' · 人物场景')
-    register('public' + model.url, '3DGS', use, mediaRights.source, confirmation, model.credit || e.modelCredit, item)
+    const use = model.label + ' · ' + (item.evidence.sceneNote || '实景展示')
+    register('public' + model.url, '3DGS', use, '未核实采集者（档案自述自采）',
+      '项目档案原始声明', model.credit || e.modelCredit, item)
   }
 }
 
@@ -128,10 +114,5 @@ for (const [file, purpose] of [
 }
 
 mkdirSync(out, { recursive: true })
-if (evidenceRequests.length !== Object.keys(archiveMedia).length) throw new Error('素材清单与档案索引不一致')
 csv('档案核验台账.csv', records)
 csv('资产来源台账.csv', assets)
-// 这是供核对人员填写的原始工作表，重复导出不得覆盖已填内容。
-const form = '素材授权补证清单.csv'
-if (!existsSync(join(out, form))) csv(form, evidenceRequests, { flag: 'wx' })
-else console.log('已保留现有', form)

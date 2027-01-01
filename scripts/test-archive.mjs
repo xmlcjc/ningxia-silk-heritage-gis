@@ -8,12 +8,11 @@ import { once } from 'node:events'
 import { setTimeout as pause } from 'node:timers/promises'
 import { preview } from 'vite'
 import { heritageData } from '../src/data/heritageData.js'
-import { verifyPublicBuild } from './media-policy.mjs'
 
-const hasMedia = verifyPublicBuild('dist')
+// 默认预览本地构建，也可传入已启动的本地 HTTP 地址。
 // CHROME_PATH 可指定 Chrome 或 Edge。临时配置仅用于本轮，不连接用户浏览器。
 const server = process.argv[2] ? null : await preview({
-  configFile: false, build: { outDir: 'dist' }, preview: { host: '127.0.0.1', port: 0, open: false }
+  configFile: false, preview: { host: '127.0.0.1', port: 0, open: false }
 })
 const url = new URL(process.argv[2] || 'http://127.0.0.1:' + server.httpServer.address().port)
 assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) && url.protocol === 'http:', '仅支持本地 HTTP 预览')
@@ -112,19 +111,15 @@ try {
   for(const [w,h] of [[1363,936],[320,690],[375,812],[390,844],[768,1024],[1920,1080]]){
     await size(w,h)
     const method=w<768?'touch':'mouse'
-    await browse('/archive/1',hasMedia ? '.head-actions a[href="#scene"]' : '.head-figure img')
+    await browse('/archive/1','.head-actions a[href="#scene"]')
     await pause(350)
     console.log('Detail viewport',w,await read('[document.documentElement.scrollWidth, innerWidth,document.querySelector(".head-actions").getBoundingClientRect().bottom]'))
     assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'))
-    const action = hasMedia ? '.head-actions a[href="#scene"]' : '.head-actions a[href="#evidence"]'
-    assert.ok(await read(find(action) + '.getBoundingClientRect().bottom < innerHeight'))
-    if (hasMedia) {
-      await activate('.head-actions a[href="#scene"]',method)
-      await wait('document.activeElement.id==="scene"')
-    }
+    assert.ok(await read(find('.head-actions a[href="#scene"]') + '.getBoundingClientRect().bottom < innerHeight'))
+    await activate('.head-actions a[href="#scene"]',method)
+    await wait('document.activeElement.id==="scene"')
     await activate('.head-actions a[href="#evidence"]',method)
     await wait('document.activeElement.id==="evidence"')
-    if (!hasMedia) continue
     await activate('.head-figure__btn',method)
     await wait(find('.lightbox-figure img') + '?.src.endsWith("cover.jpg")')
     await key('ArrowRight',39)
@@ -173,8 +168,8 @@ try {
   await cdp('Input.insertText',{text:'青铜峡黄河祭祀'})
   await wait(find('.result-item'))
   await key('Enter',13)
-  await wait('location.pathname==="/archive/20" && '+find('#evidence'))
-  if (hasMedia) await wait(find('#artifact') + '?.innerText.includes("非祭祀仪式实景")')
+  await wait('location.pathname==="/archive/20" && '+find('#artifact'))
+  await wait(find('#artifact') + '.innerText.includes("非祭祀仪式实景")')
   console.log('Global search passed')
   await browse('/archive/100000','.nf-actions a[href="/"]')
   await browse('/archive/1abc','.nf-actions a[href="/"]')
@@ -190,10 +185,7 @@ try {
     assert.equal(num,item.evidence.sources.length)
     assert.ok(text.includes(item.evidence.officialName),item.name)
     assert.deepEqual(await read('[...document.querySelectorAll("#evidence a")].map(a=>a.getAttribute("href"))'), item.evidence.sources.map(s=>s.url))
-    if (!hasMedia) {
-      assert.ok(await read('document.querySelector(".head-figure img").src.startsWith("data:image/svg+xml")'))
-      assert.ok(await read('!document.querySelector("#scene,#artifact,#gallery,.head-figure__btn,.av-launch")'))
-    } else if (item.models?.length) {
+    if (item.models?.length) {
       const note = await read(find('.model-hint') + '.textContent')
       assert.ok(note.includes(item.evidence.sceneNote), item.name + ' missing scene note')
     }

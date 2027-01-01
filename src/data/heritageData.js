@@ -1,7 +1,5 @@
 import { withEvidence } from './archiveEvidence.js'
 import { routeEvidence } from './geographicEvidence.js'
-import { localRecord } from './localMedia.js'
-import { publicRecord } from './publicRecord.js'
 
 export const heritageData = [
   {
@@ -19,7 +17,25 @@ export const heritageData = [
     craft: "制作一方贺兰砚通常需要经过选石、设计、开料、粗雕、精雕、打磨、配盒等环节。艺人既要掌握石材特性和雕刻刀法，也要兼顾砚堂、墨池、边墙等实用结构与整体构图。传统题材多见山水、花鸟、瑞兽和书法意象。",
     value: "贺兰砚兼具研墨实用性、赏石价值和雕刻艺术价值，是宁夏地方石雕技艺与文房文化结合的代表。其传承依赖长期的手工经验，尤其体现在选材辨石、因材施艺和精细修磨等方面。",
     process: "选石→设计→开料→粗雕→精雕→打磨→配盒",
-    tags: ["传统技艺", "雕刻", "贺兰石"]
+    tags: ["传统技艺", "雕刻", "贺兰石"],
+    coverImage: "/heritage/01/cover.jpg",
+    thumbImage: "/heritage/01/thumb.jpg",
+    gallery: [
+      "/heritage/01/01.jpg",
+      "/heritage/01/02.jpg",
+      "/heritage/01/03.jpg",
+      "/heritage/01/04.jpg",
+      "/heritage/01/05.jpg"
+    ],
+    models: [
+      {
+        type: "gsplat",
+        label: "山野人物 · 关联待核实",
+        url: "/models/helanyan.sog",
+        poster: "/heritage/01/cover.jpg",
+        credit: "原始档案自述为自采，但采集者身份、公开展示授权与再利用许可均待核实。"
+      }
+    ]
   },
   {
     id: 2,
@@ -36,7 +52,31 @@ export const heritageData = [
     craft: "回族花儿旋律高亢、舒展，富于即兴性。歌手往往根据现场情境、对象和情绪进行对唱或独唱，使同一曲令在不同演唱者口中呈现不同的歌词和情感色彩。山野、集会和农闲时节是传统演唱的重要场合。",
     value: "花儿不仅是一种音乐形式，也承载着社区交往、情感表达和集体记忆。花儿会等活动为歌手交流技艺、群众聆听和不同群体交往提供了文化空间，使这项口头传统在现场互动中持续传承。",
     process: "口头传承，即兴创作，同一曲令可呈现不同歌词与情感",
-    tags: ["传统音乐", "民歌", "回族"]
+    tags: ["传统音乐", "民歌", "回族"],
+    coverImage: "/heritage/02/cover.jpg",
+    thumbImage: "/heritage/02/thumb.jpg",
+    gallery: [
+      "/heritage/02/01.jpg",
+      "/heritage/02/02.jpg",
+      "/heritage/02/03.jpg",
+      "/heritage/02/04.jpg"
+    ],
+    models: [
+      {
+        type: "gsplat",
+        label: "人物场景一 · 关联待核实",
+        url: "/models/huihuaer-a.sog",
+        poster: "/heritage/02/cover.jpg",
+        credit: "原始档案自述为自采，但采集者身份、公开展示授权与再利用许可均待核实。"
+      },
+      {
+        type: "gsplat",
+        label: "人物场景二 · 关联待核实",
+        url: "/models/huihuaer-b.sog",
+        poster: "/heritage/02/cover.jpg",
+        credit: "原始档案自述为自采，但采集者身份、公开展示授权与再利用许可均待核实。"
+      }
+    ]
   },
   {
     id: 3,
@@ -78,7 +118,16 @@ export const heritageData = [
       ],
       caption: "图中十四只吹胀的羊皮囊按「五、四、五」三排浮在黄河水面，木架由皮囊托起，麻绳斜勒在皮囊收细的颈部。本站结构示意，尺寸与承载能力未做工程核验。"
     },
-    tags: ["传统技艺", "水运", "黄河文化"]
+    tags: ["传统技艺", "水运", "黄河文化"],
+    coverImage: "/heritage/03/cover.jpg",
+    thumbImage: "/heritage/03/thumb.jpg",
+    gallery: [
+      "/heritage/03/01.jpg",
+      "/heritage/03/02.jpg",
+      "/heritage/03/03.jpg",
+      "/heritage/03/04.jpg",
+      "/heritage/03/05.jpg"
+    ]
   },
   {
     id: 4,
@@ -95,7 +144,15 @@ export const heritageData = [
     craft: "制作泥哇呜需要处理泥料、塑造器身、开吹孔和音孔、阴干、烧制等步骤。吹口和音孔的位置、大小直接影响音高和音色，因此制作者既要具备塑形能力，也要依靠听觉经验调整乐器的发声效果。",
     value: "泥哇呜音色质朴、悠远，可用于独奏、民间娱乐和节庆活动。它保留了西北地区陶制气鸣乐器的传统工艺与审美，传承中既重视制作方法，也重视演奏技巧和民间使用场景。",
     process: "处理泥料→塑造器身→开孔调音→阴干→烧制",
-    tags: ["传统音乐", "乐器", "丝路交流"]
+    tags: ["传统音乐", "乐器", "丝路交流"],
+    coverImage: "/heritage/04/cover.jpg",
+    thumbImage: "/heritage/04/thumb.jpg",
+    gallery: [
+      "/heritage/04/01.jpg",
+      "/heritage/04/02.jpg",
+      "/heritage/04/03.jpg",
+      "/heritage/04/04.jpg"
+    ]
   },
   {
     id: 5,
@@ -112,7 +169,15 @@ export const heritageData = [
     craft: "砖雕制作通常包括选砖、构图、打坯、起底、细刻、修整和拼装。艺人用凿子、刨子和刻刀在坚硬砖面上处理浮雕、透雕和线刻效果，既要控制刀法深浅，也要处理砖块之间的衔接关系。大型画面往往由多块砖组合而成。",
     value: "固原砖雕的特点在于将建筑构件与绘画、雕刻融为一体，体现了当地传统建筑审美和手工营造经验。其传承不仅包括图案与刀法，也包括对建筑空间、材料性能和传统纹样寓意的理解。",
     process: "选砖→构图→打坯→起底→细刻→修整拼装",
-    tags: ["传统美术", "雕刻", "建筑"]
+    tags: ["传统美术", "雕刻", "建筑"],
+    coverImage: "/heritage/05/cover.jpg",
+    thumbImage: "/heritage/05/thumb.jpg",
+    gallery: [
+      "/heritage/05/01.jpg",
+      "/heritage/05/02.jpg",
+      "/heritage/05/03.jpg",
+      "/heritage/05/04.jpg"
+    ]
   },
   {
     id: 6,
@@ -129,7 +194,15 @@ export const heritageData = [
     craft: "皮影戏的核心包括影偶制作和舞台表演两部分。影偶通常以皮料雕刻、镂空、敷彩并安装活动关节制成；表演者以木杆操纵影偶，配合唱腔、锣鼓、弦乐等形成完整戏剧效果。操偶、演唱、伴奏和讲述往往需要长期练习与配合。",
     value: "盐池皮影戏承载着当地群众的节庆娱乐、社区交往和民间叙事传统。其艺术魅力在于以简练的光影呈现丰富人物和情节，并通过口传心授、戏班活动和演出实践延续地方文化记忆。",
     process: "选皮→雕刻镂空→敷彩→安装关节→操纵表演",
-    tags: ["传统戏剧", "皮影", "民间艺术"]
+    tags: ["传统戏剧", "皮影", "民间艺术"],
+    coverImage: "/heritage/06/cover.jpg",
+    thumbImage: "/heritage/06/thumb.jpg",
+    gallery: [
+      "/heritage/06/01.jpg",
+      "/heritage/06/02.jpg",
+      "/heritage/06/03.jpg",
+      "/heritage/06/04.jpg"
+    ]
   },
   {
     id: 7,
@@ -146,7 +219,15 @@ export const heritageData = [
     craft: "宁夏刺绣常见构图简洁、造型质朴而夸张、色彩明快鲜艳等特点。深色底料上配以红、黄、蓝、绿等高饱和色线，形成鲜明的冷暖与明暗对照。不同作品根据用途采用平针、锁绣、补绣等针法，使图案具有层次和质感。",
     value: "这项技艺多通过家庭和师徒关系传承，女性是重要的传承主体。刺绣中的纹样、针法和使用场景保存了回汉民族长期交往中的共同审美，也记录了当地家庭生活和礼俗文化。",
     process: "设计图案→选料上绷→平针锁绣→补绣→整理成品",
-    tags: ["传统美术", "刺绣", "回族"]
+    tags: ["传统美术", "刺绣", "回族"],
+    coverImage: "/heritage/07/cover.jpg",
+    thumbImage: "/heritage/07/thumb.jpg",
+    gallery: [
+      "/heritage/07/01.jpg",
+      "/heritage/07/02.jpg",
+      "/heritage/07/03.jpg",
+      "/heritage/07/04.jpg"
+    ]
   },
   {
     id: 8,
@@ -163,7 +244,15 @@ export const heritageData = [
     craft: "剪纸通过折叠、对称、阴刻、阳刻、镂空和连纹等方法组织画面。艺人利用纸张的留白与线条关系，使平面图案产生节奏、层次和装饰效果。看似简单的剪刻，需要对构图、刀法和纹样结构有稳定把握。",
     value: "石嘴山地区的剪纸创作既延续传统民俗题材，也表现移民生活、工业城市和黄河文化等地方内容。剪纸常与刺绣、服饰和节庆装饰相互关联，是当地民间审美和社区记忆的直观载体。",
     process: "折叠起稿→阴刻阳刻→镂空连纹→整理装裱",
-    tags: ["传统美术", "剪纸", "民间艺术"]
+    tags: ["传统美术", "剪纸", "民间艺术"],
+    coverImage: "/heritage/08/cover.jpg",
+    thumbImage: "/heritage/08/thumb.jpg",
+    gallery: [
+      "/heritage/08/01.jpg",
+      "/heritage/08/02.jpg",
+      "/heritage/08/03.jpg",
+      "/heritage/08/04.jpg"
+    ]
   },
   {
     id: 9,
@@ -180,7 +269,15 @@ export const heritageData = [
     craft: "隆德高台马社火以儿童装扮戏曲人物或历史人物、固定在模拟马背或高台装置上巡游为显著特点。服装、脸谱、道具、彩扎和鼓乐共同构成视觉与听觉效果，角色排列和表演队形也体现了传统戏曲、民间故事和地方审美。",
     value: "社火的传承依赖村社协作，涉及道具制作、角色装扮、锣鼓节奏、巡游路线和节庆组织等多方面经验。它不仅是一种表演活动，也是维系乡村共同体、保存节日习俗和传递地方历史记忆的重要方式。",
     process: "村社筹备→道具彩扎→角色装扮→巡游表演",
-    tags: ["传统民俗", "社火", "节庆"]
+    tags: ["传统民俗", "社火", "节庆"],
+    coverImage: "/heritage/09/cover.jpg",
+    thumbImage: "/heritage/09/thumb.jpg",
+    gallery: [
+      "/heritage/09/01.jpg",
+      "/heritage/09/02.jpg",
+      "/heritage/09/03.jpg",
+      "/heritage/09/04.jpg"
+    ]
   },
   {
     id: 10,
@@ -197,7 +294,15 @@ export const heritageData = [
     craft: "清真小吃讲究原料选择、卫生规范、火候控制和手工操作。肉食制作重视选料、清洗、煮制和切配；面食制作则包含和面、醒发、擀制、油炸、蒸煮或调汤等环节。不同家庭和经营者会在配方、形制和口味上保留各自经验。",
     value: "体现清真饮食的手工制作传统与地方生活习俗，是了解同心日常饮食文化的参考。",
     process: "同心县第六批县级代表性传承人名录列有炸馓子、炸油香与八宝茶。不能据此将小吃总称整体评为非遗。",
-    tags: ["传统技艺", "美食", "回族"]
+    tags: ["传统技艺", "美食", "回族"],
+    coverImage: "/heritage/10/cover.jpg",
+    thumbImage: "/heritage/10/thumb.jpg",
+    gallery: [
+      "/heritage/10/01.jpg",
+      "/heritage/10/02.jpg",
+      "/heritage/10/03.jpg",
+      "/heritage/10/04.jpg"
+    ]
   },
   {
     id: 11,
@@ -214,7 +319,15 @@ export const heritageData = [
     craft: "传统种植包括选地整地、育苗定植、整形修剪、水肥管理、病虫害防控、采摘和晾晒等环节。枸杞枝条的修剪、果实成熟度判断和采摘方式都直接影响产量与品质。采后还需进行分选、干燥、分级、贮藏等处理，使果实保持色泽、香气和稳定性。",
     value: "中宁枸杞不仅是地方农产品，也承载了黄河灌区农业生活和药食文化记忆。种植、采摘、加工及销售过程中积累的经验，体现了当地群众适应自然条件、利用特色资源的生产智慧。",
     process: "育苗定植→整形修剪→水肥管理→采摘→晾晒分级→贮藏",
-    tags: ["传统技艺", "枸杞", "农业"]
+    tags: ["传统技艺", "枸杞", "农业"],
+    coverImage: "/heritage/11/cover.jpg",
+    thumbImage: "/heritage/11/thumb.jpg",
+    gallery: [
+      "/heritage/11/01.jpg",
+      "/heritage/11/02.jpg",
+      "/heritage/11/03.jpg",
+      "/heritage/11/04.jpg"
+    ]
   },
   {
     id: 12,
@@ -231,7 +344,15 @@ export const heritageData = [
     craft: "踏脚的表演重视步法变化、身体协调和参与者之间的配合。表演者通过抬腿、踏步、转身、闪避等动作形成攻防意味，并在节奏和队形中展现力量感与灵活性。经过整理和舞台化呈现后，踏脚也常以群体舞蹈形式出现。",
     value: "这项传统反映了回族群众在日常生活中形成的运动习惯和勇武精神。它既保存了民间体育活动的身体技艺，也通过社区传习、节庆演出和校园活动继续发挥凝聚群体、锻炼身体和传递文化记忆的作用。",
     process: "步法练习→腾挪闪避→组合对抗→群体表演",
-    tags: ["传统舞蹈", "回族", "体育"]
+    tags: ["传统舞蹈", "回族", "体育"],
+    coverImage: "/heritage/12/cover.jpg",
+    thumbImage: "/heritage/12/thumb.jpg",
+    gallery: [
+      "/heritage/12/01.jpg",
+      "/heritage/12/02.jpg",
+      "/heritage/12/03.jpg",
+      "/heritage/12/04.jpg"
+    ]
   },
   {
     id: 13,
@@ -248,7 +369,15 @@ export const heritageData = [
     craft: "观察拳术重发力与步法配合，器械重握法与运行路线，动作名称以公开资料为据。",
     value: "有助于理解回族武术的技击与健身面向，也为地方体育史提供线索。",
     process: "此系校园展示材料，并非当地拳种谱系或项目入选认定。",
-    tags: ["传统体育", "武术", "回族"]
+    tags: ["传统体育", "武术", "回族"],
+    coverImage: "/heritage/13/cover.jpg",
+    thumbImage: "/heritage/13/thumb.jpg",
+    gallery: [
+      "/heritage/13/01.jpg",
+      "/heritage/13/02.jpg",
+"/heritage/13/03.jpg",
+      "/heritage/13/04.jpg"
+    ]
   },
   {
     id: 14,
@@ -265,7 +394,16 @@ export const heritageData = [
     craft: "窑洞营造需要综合考虑选址、坡体稳定、洞口尺度、拱顶结构、排水、防潮、采光和院落布局。靠崖式窑洞通常先整理崖面，再向山体开挖洞室，并以砖石加固窑口；砖券窑洞则利用砖砌拱券形成稳定空间。",
     value: "窑洞不仅是居住空间，也承载家庭生活、邻里关系和地方建筑审美。营造技艺中的土工知识、结构处理和院落组织方式，反映了当地群众长期适应黄土高原环境的生活智慧。",
     process: "选址→整理崖面→开挖洞室→砖石加固→院落布局",
-    tags: ["传统技艺", "建筑", "窑洞"]
+    tags: ["传统技艺", "建筑", "窑洞"],
+    coverImage: "/heritage/14/cover.jpg",
+    thumbImage: "/heritage/14/thumb.jpg",
+    gallery: [
+      "/heritage/14/01.jpg",
+      "/heritage/14/02.jpg",
+      "/heritage/14/03.jpg",
+      "/heritage/14/04.jpg",
+      "/heritage/14/05.jpg"
+    ]
   },
   {
     id: 15,
@@ -282,7 +420,15 @@ export const heritageData = [
     craft: "花儿会中的演唱内容多与爱情、劳动、山川、乡土生活和人生感受有关。演唱者常借花草、山水和日常事物寄托情思，旋律高亢悠长，歌词灵活多变。现场的应答与互动使每一次演唱都具有鲜明的即时性。",
     value: "花儿的传唱与比赛使回族山花儿在海原保持活态，是观察民歌传承与社区文化活动的样本。",
     process: "宁夏日报记录了海原县文化馆的花儿传承点与比赛，未证明另有具体“海原花儿会”项目。",
-    tags: ["传统民俗", "花儿", "节庆"]
+    tags: ["传统民俗", "花儿", "节庆"],
+    coverImage: "/heritage/15/cover.jpg",
+    thumbImage: "/heritage/15/thumb.jpg",
+    gallery: [
+      "/heritage/15/01.jpg",
+      "/heritage/15/02.jpg",
+      "/heritage/15/03.jpg",
+      "/heritage/15/04.jpg"
+    ]
   },
   {
     id: 16,
@@ -299,7 +445,16 @@ export const heritageData = [
     craft: "种植过程中包括苗木培育、栽植、整形修剪、授粉管理、灌溉施肥、病虫害防控、采收和贮运等环节。果农根据树龄、枝势和季节调整管理方法，使枣树保持较好的通风、采光和结果能力。适时采收与分级贮存也关系到鲜枣品质。",
     value: "灵武长枣种植技艺凝聚了当地群众长期利用黄河灌溉条件发展果树栽培的经验。它不仅与地方农业生产有关，也与秋季采摘、家庭经营和区域物产文化相互联系。",
     process: "苗木培育→栽植→整形修剪→灌溉施肥→采收贮运",
-    tags: ["传统技艺", "长枣", "农业"]
+    tags: ["传统技艺", "长枣", "农业"],
+    coverImage: "/heritage/16/cover.jpg",
+    thumbImage: "/heritage/16/thumb.jpg",
+    gallery: [
+      "/heritage/16/01.jpg",
+      "/heritage/16/02.jpg",
+      "/heritage/16/03.jpg",
+      "/heritage/16/04.jpg",
+      "/heritage/16/05.jpg"
+    ]
   },
   {
     id: 17,
@@ -316,7 +471,15 @@ export const heritageData = [
     craft: "书写西夏文不仅要求了解字符的基本形体和含义，还要处理点画轻重、结构疏密、行列安排和整体气韵。不同书写材料、字体风格和章法布局会影响作品的视觉效果，使其同时具备文献性、学术性和艺术性。",
     value: "西夏文书法连接着西夏历史、党项文化和宁夏地域文明。通过临摹、创作、教学和展示，人们能够在书写实践中接触古老文字，理解其所保存的多民族交往与文化交流历史。",
     process: "释读文字→研墨执笔→点画结构→章法布局",
-    tags: ["传统美术", "书法", "西夏文"]
+    tags: ["传统美术", "书法", "西夏文"],
+    coverImage: "/heritage/17/cover.jpg",
+    thumbImage: "/heritage/17/thumb.jpg",
+    gallery: [
+      "/heritage/17/01.jpg",
+      "/heritage/17/02.jpg",
+      "/heritage/17/03.jpg",
+      "/heritage/17/04.jpg"
+    ]
   },
   {
     id: 18,
@@ -333,7 +496,16 @@ export const heritageData = [
     craft: "平罗农民画通常色彩鲜艳、构图饱满、造型夸张而富有装饰性。画面不拘泥于写实透视，重视叙事性和情感表达，常以红、黄、绿、蓝等明快色彩营造丰收、喜庆和繁荣的氛围。",
     value: "这种绘画形式植根于农民的日常观察和个人经验，具有鲜明的乡土性。农民画家通过创作记录时代变化和乡村记忆，使绘画成为普通劳动者表达审美、传递情感和参与公共文化生活的方式。",
     process: "观察构思→起稿→敷彩上色→调整完成",
-    tags: ["传统美术", "农民画", "民间艺术"]
+    tags: ["传统美术", "农民画", "民间艺术"],
+    coverImage: "/heritage/18/cover.jpg",
+    thumbImage: "/heritage/18/thumb.jpg",
+    gallery: [
+      "/heritage/18/01.jpg",
+      "/heritage/18/02.jpg",
+      "/heritage/18/03.jpg",
+      "/heritage/18/04.jpg",
+      "/heritage/18/05.jpg"
+    ]
   },
   {
     id: 19,
@@ -350,7 +522,15 @@ export const heritageData = [
     craft: "关键在湿度、温度、压力与时间配合，使纤维移动并缠结，而非单靠粘合。",
     value: "毡材保暖耐磨，工艺体现材料利用与手工经验，可供纺织史和民俗研究观察。",
     process: "首批擀毡申报地不含西吉，现有材料不能据此认定当地具体工序与传承。",
-    tags: ["传统技艺", "擀毡", "羊毛"]
+    tags: ["传统技艺", "擀毡", "羊毛"],
+    coverImage: "/heritage/19/cover.jpg",
+    thumbImage: "/heritage/19/thumb.jpg",
+    gallery: [
+      "/heritage/19/01.jpg",
+      "/heritage/19/02.jpg",
+      "/heritage/19/03.jpg",
+      "/heritage/19/04.jpg"
+    ]
   },
   {
     id: 20,
@@ -367,13 +547,37 @@ export const heritageData = [
     craft: "青铜峡黄河大峡谷旅游区包括青铜峡水利枢纽和大禹文化园。景区资料提供了观察地方水文化的线索。追溯祭河仪式还需地方志、口述材料和现场记录。",
     value: "这类民俗的文化意义在于把自然环境、历史传说和社区生活联系起来。它展现了黄河沿岸居民在长期生产实践中形成的水文化观念，也使敬水、惜水、感恩自然的价值通过集体活动得以传递。",
     process: "具体仪式流程待核实。",
-    tags: ["传统民俗", "黄河", "祭祀"]
+    tags: ["传统民俗", "黄河", "祭祀"],
+    coverImage: "/heritage/20/cover.jpg",
+    thumbImage: "/heritage/20/thumb.jpg",
+    gallery: [
+      "/heritage/20/01.jpg",
+      "/heritage/20/02.jpg",
+      "/heritage/20/03.jpg",
+      "/heritage/20/04.jpg"
+    ],
+    models: [
+      {
+        type: "gsplat",
+        kind: "artifact",
+        label: "李元昊",
+        url: "/models/liyuanhao.sog",
+        poster: "/heritage/20/cover.jpg",
+        autoframe: true,
+        credit: "原始档案自述为自采，但采集者身份、公开展示授权与再利用许可均待核实。"
+      },
+      {
+        type: "gsplat",
+        kind: "artifact",
+        label: "郭守敬",
+        url: "/models/guoshoujing.sog",
+        poster: "/heritage/20/cover.jpg",
+        autoframe: true,
+        credit: "原始档案自述为自采，但采集者身份、公开展示授权与再利用许可均待核实。"
+      }
+    ]
   }
-].map(item => {
-  const record = withEvidence(item)
-  // Node 台账始终读取完整索引。未提供素材的源码副本使用题签。
-  return typeof __ARCHIVE_MEDIA__ === 'undefined' || __ARCHIVE_MEDIA__ ? localRecord(record) : publicRecord(record)
-})
+].map(withEvidence)
 
 export const categories = ['全部', '传统技艺', '传统音乐', '传统美术', '传统舞蹈', '传统戏剧', '传统民俗', '传统体育']
 export const cities = ['全部', '银川市', '石嘴山市', '吴忠市', '固原市', '中卫市']

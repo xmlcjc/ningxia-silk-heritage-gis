@@ -59,12 +59,7 @@
           </div>
 
           <figure class="head-figure">
-            <template v-if="heritage.mediaWithheld">
-              <HeritageImage :src="heritage.coverImage" :alt="heritage.name + '档案题签'" eager />
-              <figcaption>档案题签 · 此版本未附图片{{ heritage.evidence.sceneNote ? '和三维模型' : '' }}</figcaption>
-            </template>
             <button
-              v-else
               type="button"
               class="head-figure__btn"
               :aria-label="`查看 ${heritage.name} 大图`"
@@ -79,7 +74,7 @@
               />
               <span class="head-figure__zoom">查看大图</span>
             </button>
-            <figcaption v-if="!heritage.mediaWithheld">封面图 · {{ heritage.evidence.imageCredit }}</figcaption>
+            <figcaption>封面图 · {{ heritage.evidence.imageCredit }}</figcaption>
           </figure>
         </div>
       </div>
@@ -335,7 +330,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import HeritageImage from '../components/HeritageImage.vue'
 import ArchiveEvidence from '../components/ArchiveEvidence.vue'
-import { syncArchiveSelection } from '../composables/useGlobalSelection'
 import { heritageData, silkRoadRoutes } from '../data/heritageData'
 import { routeDistances } from '../utils/routeProximity.js'
 
@@ -518,7 +512,6 @@ const onLightboxKeydown = (event) => {
 
 const loadHeritage = (id) => {
   heritage.value = heritageData.find((h) => h.id === id) || null
-  syncArchiveSelection(heritage.value)
   if (heritage.value && heritage.value.process.includes('→')) {
     processSteps.value = heritage.value.process.split('→')
   } else if (heritage.value) {
@@ -705,7 +698,6 @@ onBeforeUnmount(() => {
 
 .head-figure {
   margin: 0;
-  > .h-image { height: auto; border-radius: var(--radius-card); }
 
   &__btn {
     position: relative;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 // 在正常动画时长下检查动态节点、URL 恢复和遮罩焦点。
-export async function checkInteractions({ cdp, read, wait, size, navigate, press, hasMedia }) {
+export async function checkInteractions({ cdp, read, wait, size, navigate, press }) {
   const find = selector => 'document.querySelector(' + JSON.stringify(selector) + ')'
   const click = selector => read(find(selector) + '.click()')
   const scroll = selector => read(find(selector) + '.scrollIntoView({ block: "center", behavior: "instant" })')
@@ -41,15 +41,10 @@ export async function checkInteractions({ cdp, read, wait, size, navigate, press
   await wait('new URLSearchParams(location.search).get("city") === "银川市" && document.querySelectorAll(".h-card").length === 5')
   await navigate('/archive/3', '.detail-nav')
   await click('.detail-nav .nav-btn:first-child')
-  await wait('location.pathname === "/archive/2" && document.querySelector("h1.detail-title")?.textContent.includes("回族花儿")')
-  if (hasMedia) {
-    await wait(find('#scene .artifact-viewer'))
-    await click('.head-actions a[href="#scene"]')
-    await visible('#scene')
-  } else {
-    assert.ok(await read('!document.querySelector("#scene, #artifact, #gallery")'))
-  }
-  console.log('Archive reveal, pagination, reading position and media state passed')
+  await wait('location.pathname === "/archive/2" && document.querySelector("#scene .av-launch")')
+  await click('.head-actions a[href="#scene"]')
+  await visible('#scene')
+  console.log('Archive reveal, pagination, reading position and scene passed')
 
   await navigate('/map?id=5&lng=106.23&lat=38.48&zoom=12', '.detail-panel-close')
   await wait('!new URLSearchParams(location.search).has("lng")')
@@ -101,67 +96,12 @@ export async function checkInteractions({ cdp, read, wait, size, navigate, press
   await wait('document.querySelectorAll("#proximity li").length > 1')
   await choose(2, 'different')
   await wait('document.querySelectorAll("#proximity li").length === 5 && document.querySelector("#proximity").textContent.includes("103.8")')
-  const bufferState = `({
-    values: [...document.querySelectorAll('#proximity select')].map(e => e.value),
-    count: document.querySelector('#proximity .summary strong')?.textContent,
-    ids: [...document.querySelectorAll('#proximity li a')].map(a => Number(a.pathname.split('/').pop()))
-  })`
-  const expected = await read(bufferState)
-  assert.deepEqual(expected.values, ['环灵道', '25', 'different'])
-  assert.equal(expected.count, '3')
-  assert.deepEqual([...expected.ids].sort((a,b) => a-b), [2,3,8,14,17])
-  const url = await read('location.href')
-  assert.equal(new URL(url).hash, '#proximity')
-  await click('#proximity li a')
-  await wait(find('.detail-page'))
-  await read('history.back()')
-  await wait(find('#proximity'))
-  assert.deepEqual(await read(bufferState), expected)
-  await navigate(new URL(url).pathname + new URL(url).search + '#proximity', '#proximity')
-  assert.deepEqual(await read(bufferState), expected)
   await choose(2, 'all')
   await wait('document.querySelectorAll("#proximity li").length === 20')
   assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'))
   console.log('Mobile route distance and buffer controls passed')
 
   await size(1440, 900)
-  const filteredMap = '/map?city=' + encodeURIComponent('银川市') + '&route=' + encodeURIComponent('环灵道')
-  const openScreen = async () => {
-    await click('.primary-nav a[href="/screen"]')
-    await wait(find('.top-item'))
-  }
-  const screenIds = () => read('[...document.querySelectorAll(".top-index")].map(el => Number(el.textContent))')
-
-  await navigate(filteredMap, '.route-focus-card')
-  await openScreen()
-  await wait('new URLSearchParams(location.search).get("route") === "环灵道"')
-  assert.equal(await read('new URLSearchParams(location.search).get("city")'), '银川市')
-  assert.deepEqual(await screenIds(), [1, 4, 13, 16, 17])
-  await read('history.back()')
-  await wait(find('.route-focus-card'))
-  await click('.primary-nav a[href="/archive"]')
-  await wait(find('#archive-card-5'))
-  await click('#archive-card-5')
-  await wait('document.querySelector(".detail-page h1")?.textContent.trim() === "固原砖雕"')
-  await openScreen()
-  const ids = await screenIds()
-  assert.ok(ids.includes(5), '从固原砖雕档案进入大屏后，旧筛选仍排除了固原砖雕')
-  assert.equal(ids.length, 20)
-  assert.equal(await read('location.search'), '')
-  console.log('Screen retains map filters and clears conflicting archive filters')
-
-  // 选择仍符合原筛选的档案，确保显式地图链接本身也能清空共享筛选。
-  await navigate(filteredMap, '.route-focus-card')
-  await click('.primary-nav a[href="/archive"]')
-  await wait(find('#archive-card-4'))
-  await click('#archive-card-4')
-  await wait(find('.head-actions .btn-primary'))
-  await click('.head-actions .btn-primary')
-  await wait(find('.map-detail-panel'))
-  await openScreen()
-  assert.equal((await screenIds()).length, 20)
-  assert.equal(await read('location.search'), '')
-  console.log('Explicit map link clears stale city and route on screen')
   await cdp('Network.setCacheDisabled', { cacheDisabled: true })
   for (const direct of [true, false]) {
     await cdp('Network.setBlockedURLs', { urls: ['https://*', '*/assets/Archive-*.js'] })

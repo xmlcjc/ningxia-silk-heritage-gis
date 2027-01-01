@@ -28,15 +28,12 @@ test('id 18 spot-check; ids 8,10,13,14,15,19,20 are 待核实', () => {
   assert.ok(i.evidence.sources.length >= 3 && i.evidence.sources.some((source) => new URL(source.url).hostname === "www.pingluo.gov.cn"));
   for (const n of [8, 10, 13, 14, 15, 19, 20]) { assert.ok(at(n), `id ${n} missing`); assert.equal(at(n).level, PEND, `id ${n} level`); }
 });
-test('图片和模型的本站展示许可独立于人物身份、技艺关联和第三方再利用', () => {
+test('model credits: 授权+待核实, no 可公开展示, equals evidence.modelCredit', () => {
   for (const i of heritageData) {
-    assert.match(i.evidence.imageCredit, /自采.*本站公开展示.*第三方再利用范围待核实/);
     for (const m of i.models ?? []) {
       const c = String(m.credit ?? '');
-      assert.match(c, /自采.*本站公开展示.*第三方再利用范围待核实/);
+      assert.ok(c.includes('授权') && c.includes('待核实') && !c.includes('可公开展示'), `id ${id(i)} credit`);
       assert.equal(c, i.evidence.modelCredit, `id ${id(i)} credit`);
-      assert.match(i.evidence.sceneNote, /关联待核实/);
-      assert.match(i.evidence.sceneNote, i.id === 20 ? /仅作区域文化背景，非祭祀仪式实景/ : /无法确认人物身份/);
     }
   }
 });

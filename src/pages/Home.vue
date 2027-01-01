@@ -44,7 +44,7 @@
             <i aria-hidden="true">·</i>
             <router-link to="/screen">三维大屏</router-link>
             <i aria-hidden="true">·</i>
-            <router-link to="/archive/1">{{ lead.models?.length ? '三维场景' : '贺兰砚档案' }}</router-link>
+            <router-link to="/archive/1">三维场景</router-link>
             <i aria-hidden="true">·</i>
             <router-link to="/protection">保护路径</router-link>
           </p>
@@ -72,7 +72,7 @@
             <span class="tag">地理档案</span>
             <span class="tag">时空可视化</span>
             <span class="tag">三维大屏</span>
-            <span class="tag">古道邻近分析</span>
+            <span class="tag">三维场景</span>
             <span class="tag">保护路径研究</span>
             <span class="tag tag-green">乡村振兴</span>
             <span class="tag tag-green">文旅融合</span>
@@ -117,7 +117,7 @@
               <span class="city-count">{{ city.count }}</span>
             </div>
           </div>
-          <p class="data-note">按展示点所在地市统计，每条档案计一次，共 {{ stats.total }} 项。申报地区或单位见各条档案。</p>
+          <p class="data-note">按平台非遗数据库的申报地区统计，共 {{ stats.total }} 项。</p>
         </div>
 
         <div class="distribution-side" data-reveal data-reveal-delay="120">
