@@ -54,13 +54,7 @@ export const projectDeliverables = [
     availability: 'AVAILABLE',
     verificationStatus: 'CONDITIONAL',
     route: null,
-    evidence: [
-      'public/models/helanyan.sog',
-      'public/models/huihuaer-a.sog',
-      'public/models/huihuaer-b.sog',
-      'public/models/guoshoujing.sog',
-      'public/models/liyuanhao.sog'
-    ],
-    verificationNote: '三个人物场景的人物身份和技艺关联待核实。李元昊和郭守敬模型仅作区域背景，非祭祀仪式实景。未启用的 Poly Haven 素材不计入成果。'
+    evidence: ['src/data/localMedia.js', 'scripts/withheld-media.json'],
+    verificationNote: '五件模型的公开展示授权待核实，仅供本地核对。三个人物场景的人物身份和技艺关联待核实。李元昊和郭守敬模型仅作区域背景。'
   }
 ]

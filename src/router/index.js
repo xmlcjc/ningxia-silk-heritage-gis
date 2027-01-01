@@ -127,6 +127,8 @@ const router = createRouter({
         restore()
       })
     }
+    // 修改古道、半径等查询条件时保留当前阅读位置。
+    if (to.path === from.path && to.hash === from.hash && to.fullPath !== from.fullPath) return false
     // 带锚点的跳转（如 /project#results）→ 定位到对应区块
     // 偏移量与 Project.vue 的 scroll-margin-top 保持一致：顶栏 + 吸顶章节导航
     if (to.hash) {

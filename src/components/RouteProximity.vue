@@ -6,20 +6,18 @@
       <p>选择一条古道，查看示意线两侧指定距离内的展示点。所有距离均为近似值，单位为千米。</p>
       <div class="controls">
         <label>古道示意线
-          <select v-model="routeName">
+          <select :value="routeName" @change="changeQuery('route', $event)">
             <option v-for="line in silkRoadRoutes" :key="line.id">{{ line.name }}</option>
           </select>
         </label>
         <label>缓冲区半径
-          <select v-model="radius">
-            <option v-for="km in [5, 10, 25, 50, 100]" :key="km" :value="km">{{ km }} 千米</option>
+          <select :value="radius" @change="changeQuery('radius', $event)">
+            <option v-for="km in radii" :key="km" :value="km">{{ km }} 千米</option>
           </select>
         </label>
         <label>显示范围
-          <select v-model="scope">
-            <option value="inside">缓冲区内</option>
-            <option value="different">标签与最近古道不同</option>
-            <option value="all">全部展示点</option>
+          <select :value="scope" @change="changeQuery('scope', $event)">
+            <option v-for="(label, key) in scopes" :key="key" :value="key">{{ label }}</option>
           </select>
         </label>
         <router-link :to="{ path: '/map', query: { route: routeName } }">在地图查看{{ routeName }} →</router-link>
@@ -43,19 +41,24 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { heritageData, silkRoadRoutes } from '../data/heritageData.js'
 import { analyzeBuffer, routeDistances } from '../utils/routeProximity.js'
 
 const route = useRoute()
-const routeName = ref('')
-watch(() => route.query.route, name => {
-  routeName.value = silkRoadRoutes.find(line => line.name === name)?.name ?? '环灵道'
-}, { immediate: true })
+const router = useRouter()
+const radii = [5, 10, 25, 50, 100]
+const scopes = { inside: '缓冲区内', different: '标签与最近古道不同', all: '全部展示点' }
+const routeName = computed(() => silkRoadRoutes.find(line => line.name === route.query.route)?.name ?? '环灵道')
+const radius = computed(() => radii.find(km => String(km) === route.query.radius) ?? 10)
+const scope = computed(() => Object.keys(scopes).find(key => key === route.query.scope) ?? 'inside')
 
-const radius = ref(10)
-const scope = ref('inside')
+function changeQuery(key, event) {
+  const query = { ...route.query, route: routeName.value, radius: String(radius.value), scope: scope.value }
+  query[key] = event.target.value
+  router.replace({ query, hash: '#proximity' })
+}
 const samples = heritageData.map(item => routeDistances(item, silkRoadRoutes))
 const all = computed(() => analyzeBuffer(samples, routeName.value, radius.value))
 const inside = computed(() => all.value.filter(row => row.inside))

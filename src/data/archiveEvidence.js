@@ -184,8 +184,8 @@ export function withEvidence(item) {
     periodBasis: item.period === '年代待核实'
       ? '现有材料仅提供当地水文化与治水传说线索，缺乏具体仪式举办年代的记录。'
       : '“' + item.period + '”为本站整理的历史源流标签，尚缺可独立核对的始见年代出处。名录公布时间仅说明入选批次。',
-    imageCredit: '作者、原始出处及授权待核实',
-    modelCredit: item.models?.length ? '原始档案自述为自采，但采集者身份、公开展示授权与再利用许可均待核实。' : '无模型',
+    imageCredit: '作者、原始出处、公开展示授权与再利用许可均待核实',
+    modelCredit: record.sceneNote ? '原始档案自述为自采，但采集者身份、公开展示授权与再利用许可均待核实。' : '无模型',
     ...record
   }
   const geo = geographicEvidence(item);

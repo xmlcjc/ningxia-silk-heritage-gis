@@ -1,26 +1,52 @@
 import { defineConfig } from 'vite'
-import { cpSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { cpSync, readdirSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import vue from '@vitejs/plugin-vue'
 import geoLayers from './vite.geo.js'
 import gisSubset from './vite.gis.js'
+import { localMediaReady, verifyPublicBuild, withheld } from './scripts/media-policy.mjs'
 import { fileURLToPath, URL } from 'node:url'
 
-export default defineConfig({
-  plugins: [vue(), gisSubset(), geoLayers(), {
-    name: 'copy-active-public-assets',
+const root = fileURLToPath(new URL('./', import.meta.url))
+const publicDir = join(root, 'public')
+const demoDir = join(root, 'temp/demo-dist')
+
+function publicAssets(demo) {
+  return {
+    name: 'copy-approved-public-assets',
     apply: 'build',
+    configResolved(config) {
+      if (!demo) return
+      if (resolve(config.root, config.build.outDir) !== demoDir) throw new Error('本地演示仅可写入 temp/demo-dist')
+      localMediaReady(true)
+    },
     writeBundle({ dir }) {
-      // 保留未启用的器物源文件供台账核对，构建时只复制在用资源。
-      const publicDir = fileURLToPath(new URL('./public', import.meta.url))
-      const inactive = resolve(publicDir, 'models/polyhaven')
-      cpSync(publicDir, dir, { recursive: true, filter: src => resolve(src) !== inactive })
+      const copy = name => cpSync(join(publicDir, name), join(dir, name), { recursive: true })
+      for (const name of ['logo.svg', 'logo-gold.svg', 'robots.txt', 'sitemap.xml']) copy(name)
+      for (const font of readdirSync(join(publicDir, 'fonts'))) {
+        if (font.endsWith('.woff2')) copy('fonts/' + font)
+      }
+      if (!demo) return verifyPublicBuild(dir)
+      for (const url of Object.keys(withheld)) copy(url.slice(1))
+      for (const name of readdirSync(join(publicDir, 'models'))) {
+        if (name.endsWith('.settings.json')) copy('models/' + name)
+      }
+      copy('viewer')
+      copy('viewer-embed.html')
     }
-  }],
+  }
+}
+
+export default defineConfig(({ mode, command, isPreview }) => ({
+  plugins: [vue(), gisSubset(), geoLayers(), publicAssets(mode === 'demo')],
+  define: {
+    __LOCAL_MEDIA__: command === 'build' ? mode === 'demo' : !isPreview && localMediaReady()
+  },
   css: {
     preprocessorOptions: { scss: { api: 'modern-compiler' } }
   },
   build: {
+    outDir: mode === 'demo' ? demoDir : 'dist',
     copyPublicDir: false,
     rollupOptions: {
       output: {
@@ -52,4 +78,4 @@ export default defineConfig({
     port: 3000,
     open: true
   }
-})
+}))

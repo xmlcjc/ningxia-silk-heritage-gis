@@ -10,6 +10,7 @@ import { setTimeout as pause } from 'node:timers/promises'
 import { preview } from 'vite'
 import { heritageData } from '../src/data/heritageData.js'
 import { groupMapMarkers } from '../src/utils/groupMapMarkers.js'
+import { checkMapTools } from './check-map-tools.mjs'
 
 const box = x => ({ left: x, right: x + 20, top: 0, bottom: 40 })
 assert.deepEqual(groupMapMarkers([], box), [])
@@ -273,6 +274,7 @@ try {
   assert.equal(await read('document.querySelectorAll(".filter-group")[2].querySelector("input").disabled'), false)
   assert.equal(await read(find('.period-flag')), null)
   console.log('Collapsed filters and timeline → chart reset passed')
+  await checkMapTools({ cdp, read, wait, activate, key, openMap, pause })
   assert.deepEqual(errors, [])
   console.log('Route, uncaught errors OK')
 } finally {

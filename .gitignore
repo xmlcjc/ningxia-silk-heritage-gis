@@ -7,10 +7,14 @@ dist/
 dist-ssr/
 *.local
 
-# 三维查看器静态资源（由 scripts/sync-viewer.mjs 在 predev/prebuild 阶段生成）
+# 仅本机核对的档案照片、扫描模型和凭据，不纳入新提交
+/public/heritage/
+/public/models/*
+!/public/models/polyhaven/
+/private-media/
+
+# 三维查看器静态资源（开发与本地演示时生成）
 public/viewer/
-# 各模型初始视角 settings（同为 sync-viewer.mjs 生成，相机配置单一来源在该脚本）
-public/models/*.settings.json
 # OSM 原始边界快照与纹理构建清单（分别由 fetch/build 脚本生成，可从公开来源重建）
 src/data/osm-boundaries.raw.json
 src/assets/textures/build-manifest.json

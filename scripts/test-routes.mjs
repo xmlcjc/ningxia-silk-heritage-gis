@@ -1,18 +1,21 @@
-// node scripts/test-routes.mjs （先运行 npm run build，CHROME_PATH 可指定 Chrome 或 Edge）
+// node scripts/test-routes.mjs （本地原件齐全时也测试演示版，CHROME_PATH 可指定 Chrome 或 Edge）
 // 轻量冒烟检查：覆盖全部页面在桌面、移动端的首屏挂载、横向溢出和运行时异常。
 import assert from 'node:assert/strict'
 import { checkInteractions } from './check-interactions.mjs'
 import { browserPath } from './browser-path.mjs'
 import { spawn } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { once } from 'node:events'
 import { setTimeout as pause } from 'node:timers/promises'
 import { preview } from 'vite'
 import { heritageData } from '../src/data/heritageData.js'
+import { localMediaReady, verifyPublicBuild } from './media-policy.mjs'
 
-const server = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0, open: false } })
+const demo = localMediaReady()
+const server = await preview({ configFile: false, build: { outDir: demo ? 'temp/demo-dist' : 'dist' }, preview: { host: '127.0.0.1', port: 0, open: false } })
 const origin = 'http://127.0.0.1:' + server.httpServer.address().port
 const profile = await mkdtemp(join(tmpdir(), 'nx-routes-test-'))
 const chrome = spawn(browserPath, [
@@ -75,7 +78,7 @@ const routes = [
   ['/project', '.project-page', ['研究内容', '技术路线', '项目成果']],
   ['/map', '.map-page', ['空间分布格局与历史演变脉络', '非遗类别分布', '地市分布统计', '非遗历史时期与源流分布']],
   ['/archive', '.archive-page', ['宁夏丝路非遗档案', '选录样本', '遗产类别', '所在地市']],
-  ['/archive/1', '.detail-page', ['项目概述', '技艺特色', '文化价值与传承', '丝路关联', '档案依据', '场景展示']],
+  ['/archive/1', '.detail-page', ['项目概述', '技艺特色', '文化价值与传承', '丝路关联', '档案依据', demo ? '场景展示' : '档案题签']],
   ['/protection', '.protection-page', ['同属环灵道主题', '实地调研需要核实什么', 'GIS 支持下的保护建议', '协同发展路径']],
   ['/about', '.about-page', ['数据来源与致谢', '档案核对与署名']],
   ['/screen', '.screen-page', ['三维数据大屏', '类别分布', '名录级别', '历史源流年代分布']],
@@ -94,7 +97,7 @@ const open = async (path, selector, width, height, expectedPath = path, attempts
     attempts
   )
   if (path === '/map') await wait('document.querySelector(".heritage-marker")?.offsetWidth', 'map markers')
-  if (path === '/archive/1' && width > 768) {
+  if (demo && path === '/archive/1' && width > 768) {
     await wait('document.querySelector("#scene .artifact-viewer")', '三维查看器入口')
     const canLaunch = await read('Boolean(document.querySelector(".av-launch"))')
     if (canLaunch) {
@@ -219,6 +222,41 @@ const checkScreen = async () => {
   console.log('Screen keyboard and resize passed')
 }
 
+async function checkPublicBuild() {
+  verifyPublicBuild('dist')
+  const findPublicImage = selector => 'document.querySelector(' + JSON.stringify(selector) + ')'
+  const files = heritageData.flatMap(d => [
+    d.coverImage, d.thumbImage, ...d.gallery, ...(d.models || []).map(m => m.url)
+  ])
+  for (const url of files) {
+    assert.ok(!existsSync('dist' + url), '公开包包含待核文件 ' + url)
+    if (demo) assert.ok(existsSync('temp/demo-dist' + url), '演示包缺少文件 ' + url)
+  }
+  const release = await preview({ configFile: false, preview: { host: '127.0.0.1', port: 0, open: false } })
+  const host = 'http://127.0.0.1:' + release.httpServer.address().port
+  try {
+    await size(390, 844)
+    for (const [path, selector] of [
+      ['/', '.gallery-lead img'], ['/archive', '.h-card__media img'],
+      ...heritageData.map(item => ['/archive/' + item.id, '.head-figure img']),
+      ['/map?id=5', '.detail-panel-figure img']
+    ]) {
+      await cdp('Page.navigate', { url: host + path })
+      await wait(`location.href === ${JSON.stringify(host + path)} && document.querySelector(${JSON.stringify(selector)})`)
+      await read(findPublicImage(selector) + '.scrollIntoView({block:"center",behavior:"instant"})')
+      await wait(findPublicImage(selector) + '.naturalWidth > 0')
+      assert.ok(await read(findPublicImage(selector) + '.src.startsWith("data:image/svg+xml")'))
+      assert.ok(await read('document.documentElement.scrollWidth <= innerWidth'))
+      assert.ok(await read('!document.querySelector("#scene,#artifact,#gallery,.head-figure__btn,.av-launch")'))
+      assert.deepEqual(await read('performance.getEntriesByType("resource").filter(e=>["/heritage/","/models/"].some(prefix=>new URL(e.name).pathname.startsWith(prefix))).map(e=>e.name)'), [])
+      if (path === '/') assert.ok(await read('document.querySelector(".data-note").innerText.includes("按展示点所在地市统计")'))
+    }
+    console.log('Public build excludes', files.length, 'pending assets and displays archive labels')
+  } finally {
+    release.httpServer.close()
+  }
+}
+
 const checkViewer = async () => {
   const ready = 'document.querySelector(".scene-frame iframe") && !document.querySelector(".scene-status")'
   await navigate('/archive/1', '.artifact-viewer')
@@ -259,6 +297,7 @@ try {
   await cdp('Network.setBlockedURLs', { urls: ['https://*'] })
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
 
+  await checkPublicBuild()
   for (const [width, height, label] of [[1440, 900, '桌面'], [390, 844, '移动端']]) {
     for (const [path, selector, requiredText] of routes) await open(path, selector, width, height, path, 140, requiredText)
     await open('/results', '.project-page', width, height, '/project')
@@ -267,8 +306,8 @@ try {
     console.log(label + ': ' + (routes.length + 2) + ' 条路由通过')
   }
   await checkScreen()
-  await checkViewer()
-  await checkInteractions({ cdp, read, wait, size, navigate, press })
+  if (demo) await checkViewer()
+  await checkInteractions({ cdp, read, wait, size, navigate, press, demo })
   assert.deepEqual(errors, [], '存在未捕获运行时异常')
   console.log('无未捕获运行时异常')
 } finally {

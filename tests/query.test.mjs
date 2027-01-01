@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { heritageData } from '../src/data/heritageData.js'
+import { globalSelection, syncArchiveSelection, syncGlobalSelection } from '../src/composables/useGlobalSelection.js'
 import { searchHeritage } from '../src/utils/heritageSearch.js'
 import { readMapFilters, resolveMapTarget, syncMapQuery } from '../src/utils/mapQuery.js'
 
@@ -19,6 +20,23 @@ test('显式深链不混入上一页的筛选，忽略无效字段', () => {
   assert.equal(readMapFilters({ q: '砖雕' }, fallback).route, '')
   assert.equal(readMapFilters({ level: '自治区级' }).level, '自治区级')
   assert.equal(readMapFilters({ period: '无效时期' }).period, '')
+})
+
+test('查看档案仅清除会排除该项目的地市或古道，不额外添加筛选', t => {
+  const previous = { ...globalSelection }
+  t.after(() => Object.assign(globalSelection, previous))
+  const item = heritageData.find(d => d.id === 5)
+  for (const [city, route, expectedCity, expectedRoute] of [
+    ['银川市', '环灵道', '', ''],
+    ['固原市', '环灵道', '固原市', ''],
+    ['吴忠市', '萧关道', '', '萧关道'],
+    ['固原市', '萧关道', '固原市', '萧关道'],
+    ['', '', '', '']
+  ]) {
+    syncGlobalSelection({ city, route }, 'map')
+    syncArchiveSelection(item)
+    assert.deepEqual([globalSelection.city, globalSelection.route], [expectedCity, expectedRoute])
+  }
 })
 
 test('筛选更新当前记录，点位切换保留历史并清除旧坐标', () => {

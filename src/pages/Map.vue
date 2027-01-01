@@ -39,7 +39,12 @@
       <div class="map-container">
         <!-- 左侧面板：搜索 / 筛选 / 图层 / 时期，均沿用现有业务状态 -->
         <aside
+          ref="sidebarEl"
+          id="map-sidebar"
           class="map-sidebar card-silk"
+          :role="sidebarOpen ? 'dialog' : undefined"
+          :aria-modal="sidebarOpen || undefined"
+          @keydown.esc.capture="onSidebarEscape"
           :inert="!sidePanelVisible || modalOpen"
           :class="{ 'is-collapsed': sidebarCollapsed, 'is-open': sidebarOpen }"
           aria-label="地图筛选与图层面板"
@@ -263,9 +268,9 @@
         </transition>
 
         <!-- 地图主区域 -->
-        <div class="map-main" :inert="modalOpen">
+        <div class="map-main" :inert="modalOpen || sidebarOpen" :class="{ 'detail-open': modalOpen }">
           <!-- 移动端：筛选与图层面板入口（桌面端隐藏） -->
-          <button class="sidebar-mobile-toggle" v-show="!listOpen && !nearbyItems.length" @click="sidebarOpen = true" aria-label="打开筛选与图层面板">
+          <button class="sidebar-mobile-toggle" v-show="!listOpen && !nearbyItems.length" @click="toggleSidebar" aria-controls="map-sidebar" :aria-expanded="sidebarOpen" aria-label="打开筛选与图层面板">
             <Icon icon="gis:layers-poi" width="16" height="16" />
             <span>图层 / 筛选</span>
             <span class="toggle-badge">{{ filteredData.length }}</span>
@@ -314,7 +319,7 @@
                     <span class="list-count">{{ filteredData.length }} 项结果</span>
                     <!-- 移动端：左上抽屉入口在列表打开时隐藏，改由抬头提供同等入口，
                          避免悬浮按钮压住列表标题 -->
-                    <button class="list-filter" @click="sidebarOpen = true" aria-label="打开筛选与图层面板" title="筛选与图层">
+                    <button class="list-filter" @click="toggleSidebar" aria-controls="map-sidebar" :aria-expanded="sidebarOpen" aria-label="打开筛选与图层面板" title="筛选与图层">
                       <Icon icon="gis:layers-poi" width="16" height="16" />
                     </button>
                     <!-- 列表打开时工具栏会一并折叠让位，故此处提供返回地图的入口，
@@ -363,10 +368,9 @@
               </div>
             </transition>
 
-            <!-- 地图工具栏：统一图标与 Tooltip；图例/底图同样可折叠。
-                 标记气泡、古道信息卡、列表视图打开时自动收起让位 -->
+            <!-- 聚焦古道时先收起，允许手动展开。 -->
             <div class="floating-toolbar" v-show="!listOpen" :class="{ collapsed: toolbarCollapsedUI }">
-              <button class="toolbar-toggle" @click="toolbarCollapsed = !toolbarCollapsed"
+              <button class="toolbar-toggle" @click="toolbarCollapsedUI = !toolbarCollapsedUI"
                       :aria-expanded="!toolbarCollapsedUI" aria-label="折叠或展开地图工具栏">
                 <span>{{ toolbarCollapsedUI ? '▸' : '▾' }}</span> 工具
               </button>
@@ -464,11 +468,7 @@
 
             <!-- 图例 -->
             <div class="map-legend card-silk" v-show="!listOpen" :class="{ collapsed: legendCollapsedUI }">
-              <!-- 折叠开关沿用「答辩离线版」的原始交互：普通 button + @click，不做焦点/滚动干预
-                   （此前为消除“点击图例时页面上跳”加的 @mousedown.prevent 已按要求移除）
-                   显示态用 legendCollapsedUI：详情预览弹窗 / 标记气泡 / 古道信息卡 / 非遗项目列表
-                   打开时临时收起让位，关闭后回到用户手动折叠状态（legendCollapsed 未被改写） -->
-              <button class="legend-toggle" @click="legendCollapsed = !legendCollapsed" :aria-expanded="!legendCollapsedUI">
+              <button class="legend-toggle" @click="legendCollapsedUI = !legendCollapsedUI" :aria-expanded="!legendCollapsedUI">
                 <span>{{ legendCollapsedUI ? '▸' : '▾' }}</span> 图例
               </button>
               <div v-show="!legendCollapsedUI" class="legend-body">
@@ -506,7 +506,7 @@
                 </div>
                 <div v-if="layers.heatmap" class="legend-group">
                   <div class="legend-row">
-                    <span class="legend-slot"><span class="sample-heat"></span></span>密集辐射范围
+                    <span class="legend-slot"><span class="sample-heat"></span></span>{{ heatRadiusKm }} 千米内点数<br>颜色越深，点越多
                   </div>
                 </div>
                 <div v-if="layers.choropleth" class="legend-group">
@@ -519,10 +519,9 @@
               </div>
             </div>
 
-            <!-- 底图切换：与图例/工具栏一致可手动折叠（baseCollapsed），
-                 详情预览弹窗 / 标记气泡 / 古道信息卡 / 非遗项目列表打开时由 baseCollapsedUI 自动收起让位 -->
+            <!-- 底图切换 -->
             <div class="base-switcher" v-show="!listOpen" :class="{ collapsed: baseCollapsedUI }">
-              <button class="base-toggle" @click="baseCollapsed = !baseCollapsed"
+              <button class="base-toggle" @click="baseCollapsedUI = !baseCollapsedUI"
                       :aria-expanded="!baseCollapsedUI" aria-label="折叠或展开底图切换">
                 <span>{{ baseCollapsedUI ? '▸' : '▾' }}</span> 底图
               </button>
@@ -610,13 +609,13 @@
                   </div>
                 </dl>
 
-                <div class="detail-panel-actions">
-                  <button class="btn-primary" @click="goToDetail(selectedItem.id)">
-                    <Icon icon="gis:map-book" width="15" height="15" /> 查看完整档案
-                  </button>
-                  <button class="btn-secondary" @click="locateSelected">地图居中</button>
-                </div>
               </div>
+            </div>
+            <div class="detail-panel-actions">
+              <button class="btn-primary" @click="goToDetail(selectedItem.id)">
+                <Icon icon="gis:map-book" width="15" height="15" /> 查看完整档案
+              </button>
+              <button class="btn-secondary" @click="locateSelected">地图居中</button>
             </div>
           </aside>
         </transition>
@@ -708,6 +707,7 @@ const flyToView = (target, zoom, duration) => {
 let markerLayer = null
 let routeLayer = null
 let heatmapLayer = null
+const heatRadiusKm = 25
 let yellowRiverLayer = null
 const riverStroke = '#287b96'
 const riverCasing = '#eaf8f4'
@@ -749,6 +749,8 @@ let lastFocusedEl = null              // 打开详情前的焦点元素，关闭
 // 左侧面板：桌面端可折叠为 0 宽，移动端为抽屉；各分区可独立展开收起
 const sidebarCollapsed = ref(false)
 const sidebarOpen = ref(false)
+const sidebarEl = ref(null)
+let sidebarTrigger = null
 const openSections = ref({ filters: true, layers: true, timeline: true })
 const isMobileLayout = ref(window.innerWidth < 992)
 const isPanelDocked = ref(window.matchMedia('(min-width: 1280px)').matches)
@@ -761,9 +763,6 @@ const canZoomOut = ref(true)
 const activeBase = ref('standard')           // 当前底图
 const activeCrs = ref('wgs84')               // 当前底图坐标系：wgs84（天地图）/ gcj02（高德）
 const isCompactViewport = window.innerWidth < 768
-const legendCollapsed = ref(window.innerWidth < 1280)   // 图例折叠（窄屏默认收起，避免遮挡地图）
-const toolbarCollapsed = ref(isCompactViewport)  // 工具栏折叠（手机端默认收起，点开使用）
-const baseCollapsed = ref(isCompactViewport)                 // 底图切换折叠（手动状态；首次进入保持展开）
 const nearbyItems = ref([])
 const picker = ref(null)
 let pickerSource = null
@@ -773,13 +772,23 @@ const mouseCoords = ref('')                  // 鼠标经纬度
 let initialState = null
 let urlSyncReady = false
 
-// 地图标记气泡、古道信息卡、非遗项目列表任一打开时，图例、工具栏与底图切换
-// 临时收起、把空间让给气泡/列表/古道卡片内容；右侧详情面板已是独立栏位，不参与折叠
-const overlayOpen = computed(() => nearbyItems.value.length > 0 || !!focusedRoute.value)
 const listOpen = computed(() => viewMode.value === 'list')
-const legendCollapsedUI = computed(() => legendCollapsed.value || overlayOpen.value || listOpen.value)
-const toolbarCollapsedUI = computed(() => toolbarCollapsed.value || overlayOpen.value || listOpen.value)
-const baseCollapsedUI = computed(() => baseCollapsed.value || overlayOpen.value || listOpen.value)
+// 古道卡片打开时先让出空间，允许临时展开控件，关闭后恢复此前偏好。
+const expandedOnRoute = ref('')
+watch(focusedRoute, () => { expandedOnRoute.value = '' })
+function controlCollapsed(key, initial) {
+  const collapsed = ref(initial)
+  return computed({
+    get: () => focusedRoute.value ? expandedOnRoute.value !== key : collapsed.value,
+    set(value) {
+      if (focusedRoute.value) expandedOnRoute.value = value ? '' : key
+      else collapsed.value = value
+    }
+  })
+}
+const legendCollapsedUI = controlCollapsed('legend', window.innerWidth < 1280)
+const toolbarCollapsedUI = controlCollapsed('toolbar', isCompactViewport)
+const baseCollapsedUI = controlCollapsed('base', isCompactViewport)
 const playing = ref(false)                   // 时光回放中
 const measureActive = ref(false)             // 测距模式
 // 打印相关：瓦片加载状态（等待打印用）、打印等待中标志、制图日期
@@ -863,7 +872,7 @@ const layerMeta = computed(() => ({
   },
   heatmap: {
     icon: 'gis:circle-o',
-    desc: '按点位密度显示辐射范围',
+    desc: `每个点等权，半径 ${heatRadiusKm} 千米，重叠越多颜色越深`,
     countLabel: `${filteredData.value.length} 点`
   },
   choropleth: {
@@ -1135,6 +1144,11 @@ const initMap = () => {
     markerLayer = L.layerGroup().addTo(leafletMap)
     routeLayer = L.layerGroup().addTo(leafletMap)
     heatmapLayer = L.layerGroup()
+    // 填色可响应悬停，但不应遮挡默认 overlayPane (400) 上的古道点击区。
+    leafletMap.createPane('cityFillPane').style.zIndex = '360'
+    const heatPane = leafletMap.createPane('heatPane')
+    heatPane.style.zIndex = '370'
+    heatPane.style.pointerEvents = 'none'
     const riverPane = leafletMap.createPane('riverPane')
     riverPane.style.zIndex = '390'
     riverPane.style.pointerEvents = 'none'
@@ -1220,6 +1234,10 @@ const renderMarkers = (data, animate = true) => {
     marker.items = items
 
     const activate = () => {
+      if (measureActive.value) {
+        onMeasureClick({ latlng: marker.getLatLng() })
+        return
+      }
       const el = marker.getElement()
       playMarkerRipple(el)
       if (!isOverlap) return pickMarker(anchor)
@@ -1247,15 +1265,12 @@ const renderMarkers = (data, animate = true) => {
     marker.addTo(markerLayer)
   })
 
-  // 同时在热力图层生成 circleMarker
+  // 等权圆形邻域叠加。任一位置覆盖的圆数即该半径内的样本数。
   if (heatmapLayer) {
     valid.forEach(item => {
-      const isNational = item.level?.includes('国家级')
-      L.circleMarker(mapLatLng(item.lng, item.lat), {
-        radius: isNational ? 30 : 18,
-        fillColor: isNational ? 'rgba(198, 40, 40, 0.15)' : 'rgba(139, 69, 19, 0.12)',
-        stroke: false,
-        fillOpacity: 0.6
+      L.circle(mapLatLng(item.lng, item.lat), {
+        pane: 'heatPane', className: 'sample-neighborhood', interactive: false,
+        radius: heatRadiusKm * 1000, fillColor: '#c62828', stroke: false, fillOpacity: 0.2
       }).addTo(heatmapLayer)
     })
   }
@@ -1369,7 +1384,9 @@ const renderRoutes = () => {
 
       // 彩色线与透明点击区共用同一组交互
       ;[polyline, hitArea].forEach(ln => {
-        ln.on('click', () => toggleRouteFocus(route))
+        ln.on('click', () => {
+          if (!measureActive.value) toggleRouteFocus(route)
+        })
         ln.on('mouseover', () => emphasizeRoute(route, true))
         ln.on('mouseout', () => emphasizeRoute(route, false))
       })
@@ -1435,7 +1452,8 @@ const fitAllMarkers = (includeRiver = false) => {
 
 const applyDeepLink = ({ item, lng, lat, zoom }) => {
   selectedItem.value = item ?? null
-  flyToView(mapLatLng(lng, lat), zoom, 0.9)
+  if (item) flyToItem(item, zoom)
+  else flyToView(mapLatLng(lng, lat), zoom, 0.9)
 }
 
 // 保留用户已有的缩放与平移，只有筛选结果全部离开视口时才重新定位。
@@ -1628,6 +1646,7 @@ const renderChoropleth = () => {
       ? transformGeoJson(ningxiaCitiesGeo, wgs84ToGcj02)
       : ningxiaCitiesGeo
     choroplethGeo = L.geoJSON(choroData, {
+      pane: 'cityFillPane',
       style: (feature) => choroplethStyle(feature.properties.name, true),
       onEachFeature: (feature, layer) => {
         const name = feature.properties.name
@@ -1984,6 +2003,7 @@ const clearMeasureGraphics = () => {
 const startMeasure = () => {
   if (!leafletMap) return
   clearMeasureGraphics()
+  leafletMap.doubleClickZoom.disable()
   measureActive.value = true
   leafletMap.getContainer().classList.add('measure-cursor')
   leafletMap.on('click', onMeasureClick)
@@ -1996,6 +2016,7 @@ const finishMeasure = (cancelled) => {
   leafletMap.getContainer().classList.remove('measure-cursor')
   leafletMap.off('click', onMeasureClick)
   leafletMap.off('dblclick', onMeasureDblClick)
+  leafletMap.doubleClickZoom.enable()
   if (cancelled) clearMeasureGraphics()
 }
 
@@ -2003,14 +2024,24 @@ const toggleMeasure = () => {
   measureActive.value ? finishMeasure(true) : startMeasure()
 }
 
+// 下拉框展开时先让它处理 Escape。收起时由面板接管，避免组件拦截按键。
+function onSidebarEscape(event) {
+  if (!sidebarOpen.value || event.isComposing || event.target.closest('.el-select')?.querySelector('[aria-expanded="true"]')) return
+  event.preventDefault()
+  event.stopPropagation()
+  toggleSidebar()
+}
+
 const onKeydown = (e) => {
   if (e.defaultPrevented) return
-  if (modalOpen.value && e.key === 'Tab') {
-    const controls = detailPanelEl.value?.querySelectorAll('button:not(:disabled), a[href]')
-    if (!controls?.length) return
+  const dialog = modalOpen.value ? detailPanelEl.value : sidebarOpen.value ? sidebarEl.value : null
+  if (dialog && e.key === 'Tab') {
+    const controls = [...dialog.querySelectorAll('button, input, a[href], [tabindex]')]
+      .filter(el => el.tabIndex >= 0 && !el.disabled && !el.closest('[inert]') && el.getClientRects().length)
+    if (!controls.length) return
     const first = controls[0]
-    const last = controls[controls.length - 1]
-    if (!detailPanelEl.value.contains(e.target) || e.target === (e.shiftKey ? first : last)) {
+    const last = controls.at(-1)
+    if (!dialog.contains(e.target) || e.target === (e.shiftKey ? first : last)) {
       e.preventDefault()
       const target = e.shiftKey ? last : first
       target.focus()
@@ -2021,14 +2052,14 @@ const onKeydown = (e) => {
   if (modalOpen.value) return closeDetailPanel()
   if (nearbyItems.value.length) return closePicker()
   if (sidebarOpen.value) return toggleSidebar()
+  if (measureActive.value) return finishMeasure(true)
   if (listOpen.value) return toggleView()
   // 详情面板优先关闭，避免 Escape 同时触发其他快捷键
   if (selectedItem.value) {
     closeDetailPanel()
     return
   }
-  if (measureActive.value) finishMeasure(true)
-  else if (focusedRoute.value) exitFocus()
+  if (focusedRoute.value) exitFocus()
 }
 
 // ========== 跨页联动（地图 ↔ 三维大屏） ==========
@@ -2043,6 +2074,8 @@ function applyFilters(query, fallback) {
 
 onMounted(() => {
   initialState = { routeName: applyFilters(route.query, globalSelection) }
+  // 显式点位链接可能同时清空两个筛选，空初值没有变化时 watch 不会触发。
+  syncGlobalSelection({ city: filters.value.city, route: initialState.routeName }, 'map')
 })
 
 // 本地筛选变化时写回全局状态（syncGlobalSelection 幂等，仅值变化才写）
@@ -2345,12 +2378,18 @@ const toggleSection = (key, event) => {
 }
 
 // 桌面端折叠面板 / 移动端开合抽屉
-const toggleSidebar = () => {
+const toggleSidebar = (event) => {
   if (isMobileLayout.value) {
-    sidebarOpen.value = !sidebarOpen.value
-    if (!sidebarOpen.value) nextTick(() => {
-      document.querySelector(listOpen.value ? '.list-filter' : '.sidebar-mobile-toggle')?.focus({ preventScroll: true })
-    })
+    if (sidebarOpen.value) {
+      sidebarOpen.value = false
+      const trigger = sidebarTrigger
+      sidebarTrigger = null
+      nextTick(() => trigger?.focus({ preventScroll: true }))
+    } else {
+      sidebarTrigger = event?.currentTarget || document.activeElement
+      sidebarOpen.value = true
+      nextTick(() => sidebarEl.value?.querySelector('.sidebar-close')?.focus())
+    }
     return
   }
   if (!sidebarCollapsed.value) {
@@ -2376,24 +2415,33 @@ const zoomOut = () => {
   if (leafletMap && canZoomOut.value) leafletMap.zoomOut()
 }
 
-// 浮层详情面板会遮住地图：按视口形态把目标点偏移到未遮挡区域（桌面停靠布局不偏移）
-const panelViewOffset = () => {
-  const w = window.innerWidth
-  if (w >= 1280) return [0, 0]
-  if (w >= 768) return [190, 0]
-  return [0, 120]
-}
-
-const flyToItem = (item, zoom = 11) => {
-  if (!leafletMap || !item) return
+// 等详情面板挂载后，按地图与面板的实际交叠范围定位。减少动画不改变落点。
+const flyToItem = async (item, zoom = 11, instant = false) => {
+  await nextTick()
+  if (!leafletMap || selectedItem.value?.id !== item.id) return
+  leafletMap.invalidateSize({ animate: false })
   const target = mapLatLng(item.lng, item.lat)
-  const [dx, dy] = reduceMotion ? [0, 0] : panelViewOffset()
-  if (!dx && !dy) {
-    flyToView(target, zoom, 0.8)
-    return
+  const projected = leafletMap.project(target, zoom)
+  const panel = detailPanelEl.value
+  if (modalOpen.value && panel) {
+    const el = leafletMap.getContainer()
+    const bottomSheet = window.innerWidth < 768
+    const bottom = window.innerHeight - (bottomSheet ? panel.offsetHeight : 0)
+    let map = el.getBoundingClientRect()
+    if (map.top > bottom - 140 || map.bottom < 212) {
+      el.closest('.map-container').scrollIntoView({ block: 'start', behavior: 'instant' })
+      map = el.getBoundingClientRect()
+    }
+    const right = bottomSheet ? map.right : Math.min(map.right, window.innerWidth - panel.offsetWidth - 12)
+    const top = Math.max(72, map.top)
+    const visibleCenter = (top + Math.min(map.bottom, bottom)) / 2
+    projected.x += (map.right - right) / 2
+    // Leaflet 标记以底部为锚点。
+    projected.y += map.top + map.height / 2 - visibleCenter - markerIconHeight(item) / 2
   }
-  const projected = leafletMap.project(target, zoom).add(L.point(dx, dy))
-  flyToView(leafletMap.unproject(projected, zoom), zoom, 0.8)
+  const center = leafletMap.unproject(projected, zoom)
+  if (instant) leafletMap.setView(center, zoom, { animate: false })
+  else flyToView(center, zoom, 0.8)
 }
 
 // 定位：有选中项目时飞到该项目，否则回到宁夏全图中心
@@ -2425,14 +2473,16 @@ const onViewportResize = () => {
     sidebarCollapsed.value = false
   } else {
     sidebarOpen.value = false
+    sidebarTrigger = null
   }
+  if (selectedItem.value && leafletMap) flyToItem(selectedItem.value, leafletMap.getZoom(), true)
 }
 
 // 选中项目 → 同步标记高亮、面板尺寸与滚动锁定
 watch(selectedItem, updateMarkerSelection)
-watch(modalOpen, open => {
-  document.body.style.overflow = open ? 'hidden' : ''
-  if (open) focusDetailAction()
+watch([modalOpen, sidebarOpen], ([modal, drawer]) => {
+  document.body.style.overflow = modal || drawer ? 'hidden' : ''
+  if (modal) focusDetailAction()
 })
 
 // 面板开合会改变地图容器宽度，过渡结束后刷新 Leaflet 尺寸
@@ -2468,6 +2518,13 @@ const zoomToFit = () => {
   fitAllMarkers(layers.value.yellowRiver)
 }
 
+// 同时覆盖工具栏打印、浏览器打印与预览切换，保留原先的列表和图例状态。
+const printMedia = window.matchMedia('print')
+function refreshMapSize() {
+  const el = leafletMap?.getContainer()
+  if (el?.clientWidth && el.clientHeight) leafletMap.invalidateSize({ animate: false })
+}
+
 const printMap = async () => {
   if (!leafletMap) return
   // 打印前重算尺寸，确保地图容器按当前布局完整渲染
@@ -2486,7 +2543,7 @@ const printMap = async () => {
     })
     printWaiting.value = false
   }
-  window.print()
+  if (leafletMap) window.print()
 }
 
 // ========== 生命周期 ==========
@@ -2497,6 +2554,9 @@ onMounted(() => {
   document.addEventListener('fullscreenchange', onFullscreenChange)
   document.addEventListener('keydown', onKeydown)
   window.addEventListener('resize', onViewportResize)
+  printMedia.addEventListener('change', refreshMapSize)
+  window.addEventListener('beforeprint', refreshMapSize)
+  window.addEventListener('afterprint', refreshMapSize)
 })
 
 onBeforeUnmount(() => {
@@ -2532,6 +2592,9 @@ onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   document.removeEventListener('keydown', onKeydown)
   window.removeEventListener('resize', onViewportResize)
+  printMedia.removeEventListener('change', refreshMapSize)
+  window.removeEventListener('beforeprint', refreshMapSize)
+  window.removeEventListener('afterprint', refreshMapSize)
   document.body.style.overflow = ''
 
   // 清理 window 引用
@@ -3479,6 +3542,8 @@ onBeforeUnmount(() => {
     text-overflow: ellipsis;
   }
 
+  &[data-layer="heatmap"] .layer-desc { white-space: normal; }
+
   .layer-state {
     flex: none;
     font-family: var(--font-en);
@@ -3715,7 +3780,7 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 1000;
+  z-index: 1050;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -4237,7 +4302,7 @@ onBeforeUnmount(() => {
   width: 20px;
   height: 14px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(198, 40, 40, 0.5), rgba(139, 69, 19, 0.12) 70%, transparent);
+  background: linear-gradient(90deg, rgba(198, 40, 40, 0.2), rgba(198, 40, 40, 0.8));
 }
 
 // 与行政区填色图层共用同一组 5 级色阶（数量少 → 多），保证图例与地图配色一致
@@ -4860,6 +4925,9 @@ onBeforeUnmount(() => {
 
 .detail-panel-actions {
   display: flex;
+  flex: none;
+  padding: 12px 14px;
+  border-top: 1px solid var(--color-border-light);
   gap: 8px;
 
   .btn-primary {
@@ -4925,8 +4993,14 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 72px 0 0;
   z-index: 1500;
-  background: rgba(43, 28, 12, 0.45);
-  backdrop-filter: blur(2px);
+  background: rgba(43, 28, 12, 0.12);
+}
+
+// 模态面板下的按钮不可操作，给选中点留出完整视野。
+@media screen {
+  .detail-open :is(.sidebar-mobile-toggle, .list-toggle, .floating-toolbar, .map-legend, .base-switcher, .route-focus-card) {
+    visibility: hidden;
+  }
 }
 
 // 面板转场：桌面从右侧滑入，窄屏从底部浮起
@@ -5247,7 +5321,7 @@ onBeforeUnmount(() => {
     right: 0;
     bottom: 0;
     width: auto;
-    max-height: 72dvh;
+    max-height: 48dvh;
     border-radius: var(--radius-panel) var(--radius-panel) 0 0;
     border-bottom: none;
   }
@@ -5271,11 +5345,18 @@ onBeforeUnmount(() => {
   }
 
   .detail-panel-scroll {
-    max-height: calc(72dvh - 56px);
+    max-height: none;
   }
 
   .detail-panel-figure {
-    aspect-ratio: 16 / 9;
+    float: right;
+    width: 30%;
+    margin: 12px 14px 6px 8px;
+
+    .level-badge {
+      left: 4px;
+      bottom: 4px;
+    }
   }
 
   .detail-panel-body {
@@ -5285,6 +5366,7 @@ onBeforeUnmount(() => {
       font-size: 21px;
     }
   }
+  .detail-panel-actions button { min-height: 44px; }
 }
 
 // ============================================
@@ -5300,6 +5382,8 @@ onBeforeUnmount(() => {
   .list-toggle,
   .picker-layer,
   .floating-toolbar,
+  .legend-toggle,
+  .measure-hint,
   .base-switcher,
   .route-focus-card,
   .list-view-overlay,
@@ -5338,7 +5422,7 @@ onBeforeUnmount(() => {
 
   // 打印布局：地图区域铺满页宽，给定固定高度避免容器塌缩
   .main-content { padding: 0 !important; }
-  .map-container { display: block !important; padding: 0 !important; }
+  .map-container { display: block !important; padding: 0 !important; height: auto; min-height: 0; }
   .map-main {
     width: 100% !important;
     padding: 0 !important;
@@ -5348,10 +5432,13 @@ onBeforeUnmount(() => {
     height: 620px !important;
     border: 1px solid #ccc;
   }
-  #heritage-leaflet-map { height: 100% !important; }
+  #heritage-leaflet-map { display: block !important; height: 100% !important; }
+  .legend-body { display: block !important; }
 
   // 图例卡片在打印中保持可见但去除屏幕端浮层定位阴影
   .map-legend {
+    display: block !important;
+    width: 172px !important;
     position: absolute !important;
     box-shadow: none !important;
     border: 1px solid #ccc;

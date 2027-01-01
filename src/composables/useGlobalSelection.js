@@ -1,4 +1,4 @@
-// 全局选中态：地图 / 三维大屏 / 档案列表之间的跨页联动
+// 全局选中态：地图 / 三维大屏 / 档案详情之间的跨页联动
 // 设计要点：
 // 1. 选中态放在模块级 reactive 中——模块单例在组件卸载后依然存活，
 //    因此路由切换（页面卸载重建）后新页面仍能读到上一页的选中态（无 keep-alive 场景可用）
@@ -31,4 +31,14 @@ export function syncGlobalSelection(patch, source) {
     changed = true
   }
   if (changed) globalSelection.source = source
+}
+
+// 档案可能来自搜索、列表或上一篇/下一篇。只保留仍包含当前项目的筛选。
+export function syncArchiveSelection(item) {
+  if (!item) return
+  const { city, route } = globalSelection
+  syncGlobalSelection({
+    city: city === item.city ? city : '',
+    route: route === item.routeRelation ? route : ''
+  }, 'archive')
 }
